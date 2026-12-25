@@ -16,21 +16,15 @@ import LandlordRoomsPage from './pages/landlord/LandlordRoomsPage';
 import LandlordContractsPage from './pages/landlord/LandlordContractsPage';
 import LandlordMeterReadingsPage from './pages/landlord/LandlordMeterReadingsPage';
 import LandlordBillsPage from './pages/landlord/LandlordBillsPage';
+import TenantDashboardPage from './pages/tenant/TenantDashboardPage';
+import TenantMeterReadingPage from './pages/tenant/TenantMeterReadingPage';
+import TenantBillsPage from './pages/tenant/TenantBillsPage';
 
 function RootRedirect() {
   const { user, loading } = useAuth();
   if (loading) return <LoadingSpinner fullScreen text="載入系統中..." />;
   if (!user) return <Navigate to="/login" replace />;
   return <Navigate to={getHomePathByRole(user.role)} replace />;
-}
-
-function ComingSoonPlaceholder({ title }) {
-  return (
-    <div className="bg-white rounded-xl border border-slate-200 p-10 text-center">
-      <h1 className="text-xl font-bold text-slate-900">{title}</h1>
-      <p className="text-sm text-slate-500 mt-2">此功能頁面將於下一個開發子步驟建置完成。</p>
-    </div>
-  );
 }
 
 export default function App() {
@@ -63,11 +57,12 @@ export default function App() {
               </Route>
             </Route>
 
-            {/* 房客工作台 (TENANT - 3C 實作) */}
+            {/* 房客工作台 (TENANT) */}
             <Route element={<ProtectedRoute allowedRoles={['TENANT']} />}>
               <Route element={<DashboardLayout />}>
-                <Route path="/tenant" element={<ComingSoonPlaceholder title="房客租屋總覽" />} />
-                <Route path="/tenant/*" element={<ComingSoonPlaceholder title="房客服務模組" />} />
+                <Route path="/tenant" element={<TenantDashboardPage />} />
+                <Route path="/tenant/meter-readings" element={<TenantMeterReadingPage />} />
+                <Route path="/tenant/bills" element={<TenantBillsPage />} />
               </Route>
             </Route>
 
