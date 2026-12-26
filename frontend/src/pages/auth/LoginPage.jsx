@@ -1,10 +1,28 @@
 import React, { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { Building2, Mail, Lock, Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react';
+import { Building2, Mail, Lock, Eye, EyeOff, Loader2, ShieldCheck, Sparkles } from 'lucide-react';
 import { useAuth, getHomePathByRole } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../api/client';
 import { EMAIL_REGEX } from '../../utils/validators';
+
+const DEMO_ACCOUNTS = [
+  {
+    label: '管理員',
+    email: 'admin@smartrental.com',
+    password: 'Admin123!',
+  },
+  {
+    label: '示範房東',
+    email: 'landlord.demo@smartrental.com',
+    password: 'Demo123!',
+  },
+  {
+    label: '示範房客',
+    email: 'tenant1.demo@smartrental.com',
+    password: 'Demo123!',
+  },
+];
 
 export default function LoginPage() {
   const { user, loading: authLoading, login } = useAuth();
@@ -140,7 +158,36 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <div className="mt-6 pt-5 border-t border-slate-100 text-center text-sm text-slate-600">
+          {/* 評測用 Demo 帳號快速填入（低調輔助區塊） */}
+          <div className="mt-5 pt-4 border-t border-slate-100">
+            <div className="flex items-center justify-between mb-2">
+              <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+                <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
+                評測用 Demo 帳號快速填入
+              </span>
+              <span className="text-[11px] text-slate-400">一鍵帶入帳密</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {DEMO_ACCOUNTS.map((account) => (
+                <button
+                  key={account.email}
+                  type="button"
+                  disabled={submitting}
+                  onClick={() => {
+                    setEmail(account.email);
+                    setPassword(account.password);
+                    setFieldErrors({});
+                    toast.info(`已填入${account.label}示範帳號，請點擊登入系統`);
+                  }}
+                  className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-700 text-xs font-medium text-slate-600 transition-colors disabled:opacity-50"
+                >
+                  {account.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-5 pt-4 border-t border-slate-100 text-center text-sm text-slate-600">
             還沒有帳號？{' '}
             <Link
               to="/register"

@@ -10,7 +10,8 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "node tests/acceptance.test.js",
-    "seed:admin": "node ../db/seed_admin.js"
+    "seed:admin": "node ../db/seed_admin.js",
+    "seed:demo": "node ../db/seed_demo.js"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.44.4",
