@@ -26,23 +26,23 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
   const toast = useToast();
-  const handling401Ref = useRef(false);
+  const handlingAuthErrorRef = useRef(false);
 
   const clearSession = useCallback(() => {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
     setUser(null);
   }, []);
 
-  // 綁定全域 401 攔截處理：清除 Token、顯示提示並導回登入頁
+  // 綁定全域 401 與停權 403 (ACCOUNT_DISABLED) 攔截處理：清除 Token、顯示提示並導回登入頁
   useEffect(() => {
     setUnauthorizedHandler((message) => {
-      if (handling401Ref.current) return;
-      handling401Ref.current = true;
+      if (handlingAuthErrorRef.current) return;
+      handlingAuthErrorRef.current = true;
       clearSession();
       toast.error(message || '登入效期已過期，請重新登入');
       navigate('/login', { replace: true });
       setTimeout(() => {
-        handling401Ref.current = false;
+        handlingAuthErrorRef.current = false;
       }, 1500);
     });
     return () => setUnauthorizedHandler(null);
@@ -60,6 +60,12 @@ export function AuthProvider({ children }) {
     try {
       const res = await apiClient.get('/auth/me');
       const me = res.data?.data || null;
+      if (me && me.is_active === false) {
+        clearSession();
+        toast.error('帳號已被停用，請聯繫系統管理員');
+        navigate('/login', { replace: true });
+        return null;
+      }
       setUser(me);
       return me;
     } catch {
@@ -68,7 +74,7 @@ export function AuthProvider({ children }) {
     } finally {
       setLoading(false);
     }
-  }, [clearSession]);
+  }, [clearSession, navigate, toast]);
 
   useEffect(() => {
     refreshMe();

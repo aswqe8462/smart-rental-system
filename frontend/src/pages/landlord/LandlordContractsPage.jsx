@@ -9,6 +9,17 @@ import ConfirmModal from '../../components/common/ConfirmModal';
 import { formatCurrency, formatDate, formatRate, getTodayDate } from '../../utils/format';
 import { EMAIL_REGEX } from '../../utils/validators';
 
+function getTaipeiDateAfterYears(years) {
+  const [y, m, d] = getTodayDate().split('-').map(Number);
+  const dt = new Date(Date.UTC(y + years, m - 1, d, 12, 0, 0));
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Taipei',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(dt);
+}
+
 export default function LandlordContractsPage() {
   const toast = useToast();
   const [contracts, setContracts] = useState([]);
@@ -54,9 +65,7 @@ export default function LandlordContractsPage() {
 
   const openCreateModal = () => {
     const today = getTodayDate();
-    const nextYear = new Date();
-    nextYear.setFullYear(nextYear.getFullYear() + 1);
-    const defaultEnd = nextYear.toISOString().slice(0, 10);
+    const defaultEnd = getTaipeiDateAfterYears(1);
     const firstVacant = vacantRooms[0];
     setForm({
       room_id: firstVacant?.room_id || '',

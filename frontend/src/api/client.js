@@ -1,6 +1,7 @@
 import axios from 'axios';
 
 export const TOKEN_STORAGE_KEY = 'smart_rental_token';
+export const ACCOUNT_DISABLED_CODE = 'ACCOUNT_DISABLED';
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL?.trim() || 'http://localhost:3000/api/v1';
@@ -30,20 +31,27 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response 攔截器：非登入端點收到 401 自動登出、顯示 Toast 並導回登入頁
+// Response 攔截器：非登入端點收到 401 或停權專用 403 (ACCOUNT_DISABLED) 自動登出並導回登入頁
+// 注意：一般角色／擁有權越權之 403（不含 ACCOUNT_DISABLED）絕不觸發登出
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
     const status = error.response?.status;
+    const errorCode = error.response?.data?.code;
     const requestUrl = error.config?.url || '';
     const isAuthEndpoint =
       requestUrl.includes('/auth/login') || requestUrl.includes('/auth/register');
 
-    if (status === 401 && !isAuthEndpoint) {
+    const isAccountDisabled = status === 403 && errorCode === ACCOUNT_DISABLED_CODE;
+
+    if ((status === 401 || isAccountDisabled) && !isAuthEndpoint) {
       localStorage.removeItem(TOKEN_STORAGE_KEY);
       if (typeof unauthorizedHandler === 'function') {
         unauthorizedHandler(
-          error.response?.data?.message || '登入效期已過期，請重新登入'
+          error.response?.data?.message ||
+            (isAccountDisabled
+              ? '帳號已被停用，請聯繫系統管理員'
+              : '登入效期已過期，請重新登入')
         );
       }
     }

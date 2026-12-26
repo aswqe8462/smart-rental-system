@@ -1,8 +1,11 @@
 const jwt = require('jsonwebtoken');
+const db = require('../config/db');
 
 /**
  * JWT 驗證中介軟體
- * 規則：未帶或無效/過期 Token 均回傳 HTTP 401
+ * 規則：
+ * - 未帶或無效/過期 Token 均回傳 HTTP 401
+ * - Token 驗證通過後即時確認使用者存在且 is_active = TRUE，遭停權回傳 HTTP 403 (code: 'ACCOUNT_DISABLED')
  */
 function authenticateToken(req, res, next) {
   const authHeader = req.headers['authorization'];
@@ -25,18 +28,42 @@ function authenticateToken(req, res, next) {
     });
   }
 
-  jwt.verify(token, jwtSecret, (err, decodedUser) => {
+  jwt.verify(token, jwtSecret, async (err, decodedUser) => {
     if (err) {
       return res.status(401).json({
         success: false,
-        message: err.name === 'TokenExpiredError' 
-          ? 'Token 已過期，請重新登入' 
+        message: err.name === 'TokenExpiredError'
+          ? 'Token 已過期，請重新登入'
           : 'Token 無效，存取被拒絕',
       });
     }
 
-    req.user = decodedUser;
-    next();
+    try {
+      const userCheck = await db.query(
+        'SELECT user_id, email, full_name, role, is_active FROM Users WHERE user_id = $1 LIMIT 1;',
+        [decodedUser.user_id]
+      );
+
+      const currentUser = userCheck.rows[0];
+      if (!currentUser || currentUser.is_active !== true) {
+        return res.status(403).json({
+          success: false,
+          code: 'ACCOUNT_DISABLED',
+          message: '帳號已被停用，請聯繫系統管理員',
+        });
+      }
+
+      req.user = {
+        ...decodedUser,
+        email: currentUser.email,
+        full_name: currentUser.full_name,
+        role: currentUser.role,
+        is_active: currentUser.is_active,
+      };
+      next();
+    } catch (dbErr) {
+      next(dbErr);
+    }
   });
 }
 

@@ -26,7 +26,19 @@ import {
   formatPercent,
   formatRate,
   getCurrentBillingMonth,
+  getTodayDate,
 } from '../../utils/format';
+
+function getTaipeiDateAfterDays(days) {
+  const [y, m, d] = getTodayDate().split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days, 12, 0, 0));
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Taipei',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(dt);
+}
 
 export default function LandlordBillsPage() {
   const toast = useToast();
@@ -110,9 +122,7 @@ export default function LandlordBillsPage() {
 
   const openGenerateModal = () => {
     const firstContract = activeContracts[0];
-    const now = new Date();
-    now.setDate(now.getDate() + 10);
-    const defaultDue = now.toISOString().slice(0, 10);
+    const defaultDue = getTaipeiDateAfterDays(10);
     const cId = firstContract?.contract_id || '';
     setGenForm({
       contract_id: cId,
@@ -404,7 +414,7 @@ export default function LandlordBillsPage() {
                     <td className="px-5 py-3.5 whitespace-nowrap">
                       <div className="flex flex-col items-start gap-1">
                         <StatusBadge status={b.status} />
-                        {b.account_last_five && (
+                        {b.account_last_five && ['VERIFYING', 'PAID'].includes(b.status) && (
                           <span className="inline-flex items-center px-2 py-0.5 rounded bg-amber-100 text-amber-900 text-xs font-bold tabular-nums">
                             後五碼：{b.account_last_five}
                           </span>
