@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { Building2, Mail, Lock, Eye, EyeOff, Loader2, ShieldCheck, Sparkles } from 'lucide-react';
+import { Building2, Mail, Lock, Eye, EyeOff, Loader2, Sparkles } from 'lucide-react';
 import { useAuth, getHomePathByRole } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { getErrorMessage } from '../../api/client';
@@ -196,11 +196,6 @@ export default function LoginPage() {
               立即註冊房東 / 房客帳號
             </Link>
           </div>
-        </div>
-
-        <div className="mt-5 flex items-center justify-center gap-1.5 text-xs text-slate-400">
-          <ShieldCheck className="w-3.5 h-3.5" />
-          <span>採用 JWT 2 小時安全驗證與三角色 RBAC 權限控管</span>
         </div>
       </div>
     </div>
