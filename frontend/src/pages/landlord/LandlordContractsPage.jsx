@@ -157,7 +157,7 @@ export default function LandlordContractsPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">租賃合約管理</h1>
           <p className="text-sm text-slate-500 mt-1">
-            為空房綁定房客並記錄起租期初電表度數；解約後房間將自動恢復為空房 (VACANT)
+            為空房綁定房客並記錄起租期初電表度數；解約後房間將自動恢復為空房
           </p>
         </div>
         <div className="flex items-center gap-2.5">
@@ -288,7 +288,9 @@ export default function LandlordContractsPage() {
       {/* 建立租約 Modal (FR-04) */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
           onClick={() => !submitting && setModalOpen(false)}
         >
           <div
@@ -314,7 +316,7 @@ export default function LandlordContractsPage() {
                 </label>
                 {vacantRooms.length === 0 ? (
                   <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3">
-                    目前沒有空房 (VACANT) 可供簽約，請先至「房間與公電分攤」新增房間或先解除舊租約。
+                    目前沒有空房可供簽約，請先至「房間與公電分攤」新增房間或先解除舊租約。
                   </p>
                 ) : (
                   <select
@@ -457,7 +459,7 @@ export default function LandlordContractsPage() {
         isOpen={Boolean(terminateTarget)}
         variant="danger"
         title="確認提前終止此租約？"
-        description={`終止「${terminateTarget?.property_name} ${terminateTarget?.room_number}（房客：${terminateTarget?.tenant_name}）」的合約後，合約狀態將改為已解約 (TERMINATED)，且房間會立即恢復為空房 (VACANT)。`}
+        description={`終止「${terminateTarget?.property_name} ${terminateTarget?.room_number}（房客：${terminateTarget?.tenant_name}）」的合約後，合約狀態將改為已解約，且房間會立即恢復為空房。`}
         confirmText="確認終止租約"
         loading={terminating}
         onConfirm={handleTerminate}

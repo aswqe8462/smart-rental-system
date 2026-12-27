@@ -153,7 +153,12 @@ export default function TenantBillsPage() {
           <button
             key={tab.value}
             type="button"
-            onClick={() => setStatusFilter(tab.value)}
+            onClick={() => {
+              if (statusFilter !== tab.value) {
+                setLoading(true);
+                setStatusFilter(tab.value);
+              }
+            }}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
               statusFilter === tab.value
                 ? 'bg-indigo-600 text-white border-indigo-600'
@@ -349,7 +354,9 @@ export default function TenantBillsPage() {
       {/* 回報已轉帳 Modal (FR-08) */}
       {payBill && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
           onClick={() => !paying && setPayBill(null)}
         >
           <div
@@ -438,7 +445,7 @@ export default function TenantBillsPage() {
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50"
                 >
                   {paying && <Loader2 className="w-4 h-4 animate-spin" />}
-                  提交查核 (VERIFYING)
+                  提交查核
                 </button>
               </div>
             </form>

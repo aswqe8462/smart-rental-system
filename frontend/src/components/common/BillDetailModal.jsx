@@ -20,7 +20,9 @@ export default function BillDetailModal({ bill, onClose, onPreviewImage }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
       onClick={onClose}
     >
       <div
@@ -128,7 +130,7 @@ export default function BillDetailModal({ bill, onClose, onPreviewImage }) {
                     {sharedMeters.length > 0 ? (
                       <div className="mt-1 space-y-1">
                         <p className="text-xs text-slate-500">
-                          公式：ROUND(∑ 各公電表總用電 × 單價 × 本房分攤比例)
+                          公式：各公電表總用電 × 單價 × 本房分攤比例（四捨五入至整數）
                         </p>
                         <div className="flex flex-wrap gap-1.5 pt-0.5">
                           {sharedMeters.map((sm) => (

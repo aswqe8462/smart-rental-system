@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Gauge, Plus, X, Loader2, RefreshCw } from 'lucide-react';
+import { Gauge, Plus, X, Loader2, RefreshCw, Pencil } from 'lucide-react';
 import apiClient, { getErrorMessage } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
@@ -11,6 +11,7 @@ export default function LandlordSharedMetersPage() {
   const [meters, setMeters] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingMeter, setEditingMeter] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({ meter_name: '', description: '' });
   const [formError, setFormError] = useState('');
@@ -31,6 +32,23 @@ export default function LandlordSharedMetersPage() {
     fetchMeters();
   }, [fetchMeters]);
 
+  const openCreateModal = () => {
+    setEditingMeter(null);
+    setForm({ meter_name: '', description: '' });
+    setFormError('');
+    setModalOpen(true);
+  };
+
+  const openEditModal = (meter) => {
+    setEditingMeter(meter);
+    setForm({
+      meter_name: meter.meter_name || '',
+      description: meter.description || '',
+    });
+    setFormError('');
+    setModalOpen(true);
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!form.meter_name.trim()) {
@@ -40,17 +58,26 @@ export default function LandlordSharedMetersPage() {
 
     setSubmitting(true);
     try {
-      const res = await apiClient.post('/shared-meters', {
+      const payload = {
         meter_name: form.meter_name.trim(),
-        description: form.description.trim() || undefined,
-      });
-      toast.success(res.data?.message || '公用電表建立成功');
+        description: form.description.trim() || null,
+      };
+      const res = editingMeter
+        ? await apiClient.put(`/shared-meters/${editingMeter.shared_meter_id}`, payload)
+        : await apiClient.post('/shared-meters', {
+            meter_name: payload.meter_name,
+            description: payload.description || undefined,
+          });
+      toast.success(
+        res.data?.message || (editingMeter ? '公用電表資訊已更新' : '公用電表建立成功')
+      );
       setModalOpen(false);
+      setEditingMeter(null);
       setForm({ meter_name: '', description: '' });
       setFormError('');
       await fetchMeters();
     } catch (err) {
-      toast.error(getErrorMessage(err, '建立公用電表失敗'));
+      toast.error(getErrorMessage(err, editingMeter ? '更新公用電表失敗' : '建立公用電表失敗'));
     } finally {
       setSubmitting(false);
     }
@@ -76,11 +103,7 @@ export default function LandlordSharedMetersPage() {
           </button>
           <button
             type="button"
-            onClick={() => {
-              setForm({ meter_name: '', description: '' });
-              setFormError('');
-              setModalOpen(true);
-            }}
+            onClick={openCreateModal}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 shadow-sm"
           >
             <Plus className="w-4 h-4" />
@@ -97,7 +120,7 @@ export default function LandlordSharedMetersPage() {
           title="尚未建立任何公用電表"
           description="若您的出租物件需要分攤公共區域電費，請先建立公用電表，後續建立房間時即可設定分攤比例。"
           actionLabel="新增第一個公用電表"
-          onAction={() => setModalOpen(true)}
+          onAction={openCreateModal}
         />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -121,7 +144,11 @@ export default function LandlordSharedMetersPage() {
                       <div className="min-w-0">
                         <h3 className="font-bold text-slate-900 truncate">{m.meter_name}</h3>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          已綁定 <span className="font-semibold text-slate-700 tabular-nums">{m.bound_rooms_count}</span> 間房
+                          已綁定{' '}
+                          <span className="font-semibold text-slate-700 tabular-nums">
+                            {m.bound_rooms_count}
+                          </span>{' '}
+                          間房
                         </p>
                       </div>
                     </div>
@@ -141,21 +168,33 @@ export default function LandlordSharedMetersPage() {
                   )}
                 </div>
 
-                {/* 分攤進度條 */}
-                <div className="pt-3 border-t border-slate-100">
-                  <div className="flex items-center justify-between text-xs mb-1.5">
-                    <span className="text-slate-500 font-medium">已分配分攤比例總和</span>
-                    <span className="font-bold text-slate-900 tabular-nums">
-                      {formatPercent(ratio)} / 100.00%
-                    </span>
+                {/* 分攤進度條與編輯操作 */}
+                <div className="pt-3 border-t border-slate-100 space-y-3">
+                  <div>
+                    <div className="flex items-center justify-between text-xs mb-1.5">
+                      <span className="text-slate-500 font-medium">已分配分攤比例總和</span>
+                      <span className="font-bold text-slate-900 tabular-nums">
+                        {formatPercent(ratio)} / 100.00%
+                      </span>
+                    </div>
+                    <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all ${
+                          isFull ? 'bg-emerald-500' : 'bg-indigo-600'
+                        }`}
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all ${
-                        isFull ? 'bg-emerald-500' : 'bg-indigo-600'
-                      }`}
-                      style={{ width: `${pct}%` }}
-                    />
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(m)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                      編輯名稱與說明
+                    </button>
                   </div>
                 </div>
               </div>
@@ -164,10 +203,12 @@ export default function LandlordSharedMetersPage() {
         </div>
       )}
 
-      {/* 新增公用電表 Modal */}
+      {/* 新增／編輯公用電表 Modal */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
           onClick={() => !submitting && setModalOpen(false)}
         >
           <div
@@ -175,7 +216,9 @@ export default function LandlordSharedMetersPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">新增公用電表</h3>
+              <h3 className="text-base font-bold text-slate-900">
+                {editingMeter ? '編輯公用電表' : '新增公用電表'}
+              </h3>
               <button
                 type="button"
                 disabled={submitting}
@@ -233,7 +276,7 @@ export default function LandlordSharedMetersPage() {
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-60"
                 >
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                  建立公電表
+                  {editingMeter ? '儲存變更' : '建立公電表'}
                 </button>
               </div>
             </form>

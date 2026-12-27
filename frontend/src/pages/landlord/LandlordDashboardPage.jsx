@@ -155,7 +155,7 @@ export default function LandlordDashboardPage() {
                 <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
                 <p className="text-sm text-rose-900">
                   您有 <span className="font-bold tabular-nums">{overdueBills.length}</span>{' '}
-                  筆帳單已超過繳費截止日仍未繳費（OVERDUE）。
+                  筆帳單已超過繳費截止日仍未繳費。
                 </p>
               </div>
               <Link

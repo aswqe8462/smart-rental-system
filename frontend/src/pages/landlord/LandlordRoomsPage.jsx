@@ -1,5 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { DoorOpen, Plus, Trash2, X, Loader2, RefreshCw, AlertCircle } from 'lucide-react';
+import {
+  DoorOpen,
+  Plus,
+  Trash2,
+  X,
+  Loader2,
+  RefreshCw,
+  AlertCircle,
+  Pencil,
+  Info,
+} from 'lucide-react';
 import apiClient, { getErrorMessage } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
 import LoadingSpinner from '../../components/common/LoadingSpinner';
@@ -13,6 +23,7 @@ export default function LandlordRoomsPage() {
   const [sharedMeters, setSharedMeters] = useState([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingRoom, setEditingRoom] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({
@@ -21,6 +32,7 @@ export default function LandlordRoomsPage() {
     base_rent: '',
     electricity_rate: '5.00',
     water_fee: '100',
+    status: 'VACANT',
     shared_meters: [],
   });
 
@@ -45,14 +57,53 @@ export default function LandlordRoomsPage() {
   }, [fetchAll]);
 
   const resetForm = () => {
+    setEditingRoom(null);
     setForm({
       property_name: '',
       room_number: '',
       base_rent: '',
       electricity_rate: '5.00',
       water_fee: '100',
+      status: 'VACANT',
       shared_meters: [],
     });
+  };
+
+  const openCreateModal = () => {
+    resetForm();
+    setModalOpen(true);
+  };
+
+  const openEditModal = (room) => {
+    setEditingRoom(room);
+    setForm({
+      property_name: room.property_name || '',
+      room_number: room.room_number || '',
+      base_rent: String(Number(room.base_rent ?? 0)),
+      electricity_rate: String(Number(room.electricity_rate ?? 5).toFixed(2)),
+      water_fee: String(Number(room.water_fee ?? 0)),
+      status: room.status || 'VACANT',
+      shared_meters: Array.isArray(room.shared_meters)
+        ? room.shared_meters.map((sm) => ({
+            shared_meter_id: sm.shared_meter_id,
+            split_ratio: String(Number(sm.split_ratio)),
+          }))
+        : [],
+    });
+    setModalOpen(true);
+  };
+
+  // 取得指定公電表「扣除目前正在編輯的房間原佔用比例後」的其他房間累計比例
+  const getOtherRoomsRatio = (sharedMeterId) => {
+    const meter = sharedMeters.find((m) => m.shared_meter_id === sharedMeterId);
+    const total = Number(meter?.total_split_ratio || 0);
+    if (!editingRoom || !Array.isArray(editingRoom.shared_meters)) {
+      return total;
+    }
+    const orig = editingRoom.shared_meters.find((sm) => sm.shared_meter_id === sharedMeterId);
+    const origRatio = orig ? Number(orig.split_ratio || 0) : 0;
+    const diffUnits = Math.max(0, Math.round(total * 10000) - Math.round(origRatio * 10000));
+    return diffUnits / 10000;
   };
 
   const addSharedMeterRow = () => {
@@ -62,8 +113,8 @@ export default function LandlordRoomsPage() {
       toast.warning('所有公用電表皆已加入綁定清單');
       return;
     }
-    const existing = Number(available.total_split_ratio || 0);
-    const remain = Math.max(0, Math.round((1 - existing) * 10000) / 10000);
+    const existingOthers = getOtherRoomsRatio(available.shared_meter_id);
+    const remain = Math.max(0, Math.round((1 - existingOthers) * 10000) / 10000);
     setForm((prev) => ({
       ...prev,
       shared_meters: [
@@ -92,13 +143,18 @@ export default function LandlordRoomsPage() {
     }));
   };
 
-  // 即時驗證各公電表綁定比例是否超額
+  // 即時驗證各公電表綁定比例是否超額（編輯模式自動扣除本房原本佔用比例）
   const getMeterValidation = (row) => {
     const meter = sharedMeters.find((m) => m.shared_meter_id === row.shared_meter_id);
     if (!meter) return { valid: false, message: '請選擇公用電表' };
-    const existing = Number(meter.total_split_ratio || 0);
+    const existing = getOtherRoomsRatio(row.shared_meter_id);
     const inputRatio = Number(row.split_ratio);
-    if (row.split_ratio === '' || !Number.isFinite(inputRatio) || inputRatio <= 0 || inputRatio > 1) {
+    if (
+      row.split_ratio === '' ||
+      !Number.isFinite(inputRatio) ||
+      inputRatio <= 0 ||
+      inputRatio > 1
+    ) {
       return {
         valid: false,
         existing,
@@ -161,25 +217,35 @@ export default function LandlordRoomsPage() {
       }
     }
 
+    const payload = {
+      property_name: form.property_name.trim(),
+      room_number: form.room_number.trim(),
+      base_rent: baseRent,
+      electricity_rate: elecRate,
+      water_fee: waterFee,
+      shared_meters: form.shared_meters.map((m) => ({
+        shared_meter_id: m.shared_meter_id,
+        split_ratio: Number(m.split_ratio),
+      })),
+    };
+
+    if (editingRoom && editingRoom.status !== 'OCCUPIED') {
+      payload.status = form.status;
+    }
+
     setSubmitting(true);
     try {
-      const res = await apiClient.post('/rooms', {
-        property_name: form.property_name.trim(),
-        room_number: form.room_number.trim(),
-        base_rent: baseRent,
-        electricity_rate: elecRate,
-        water_fee: waterFee,
-        shared_meters: form.shared_meters.map((m) => ({
-          shared_meter_id: m.shared_meter_id,
-          split_ratio: Number(m.split_ratio),
-        })),
-      });
-      toast.success(res.data?.message || '房間建立成功');
+      const res = editingRoom
+        ? await apiClient.put(`/rooms/${editingRoom.room_id}`, payload)
+        : await apiClient.post('/rooms', payload);
+      toast.success(
+        res.data?.message || (editingRoom ? '房間與公電分攤設定已更新' : '房間建立成功')
+      );
       setModalOpen(false);
       resetForm();
       await fetchAll();
     } catch (err) {
-      toast.error(getErrorMessage(err, '房間建立失敗'));
+      toast.error(getErrorMessage(err, editingRoom ? '更新房間設定失敗' : '房間建立失敗'));
     } finally {
       setSubmitting(false);
     }
@@ -191,7 +257,7 @@ export default function LandlordRoomsPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">房間與公電分攤</h1>
           <p className="text-sm text-slate-500 mt-1">
-            建立出租物件與房間費率，並綁定各公用電表之分攤權重比例（總和不得超過 100%）
+            建立或修改出租物件與房間費率，並綁定各公用電表之分攤權重比例（總和不得超過 100%）
           </p>
         </div>
         <div className="flex items-center gap-2.5">
@@ -205,10 +271,7 @@ export default function LandlordRoomsPage() {
           </button>
           <button
             type="button"
-            onClick={() => {
-              resetForm();
-              setModalOpen(true);
-            }}
+            onClick={openCreateModal}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 shadow-sm"
           >
             <Plus className="w-4 h-4" />
@@ -225,10 +288,7 @@ export default function LandlordRoomsPage() {
           title="尚未建立任何房間"
           description="請先新增您的出租房間與電費單價，建立後即可綁定租賃合約與開始抄表計費。"
           actionLabel="新增第一間房間"
-          onAction={() => {
-            resetForm();
-            setModalOpen(true);
-          }}
+          onAction={openCreateModal}
         />
       ) : (
         <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -245,6 +305,7 @@ export default function LandlordRoomsPage() {
                   <th className="px-5 py-3 font-semibold text-right">固定水費</th>
                   <th className="px-5 py-3 font-semibold text-right">電費單價</th>
                   <th className="px-5 py-3 font-semibold">公電分攤設定</th>
+                  <th className="px-5 py-3 font-semibold text-right">操作</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -282,6 +343,16 @@ export default function LandlordRoomsPage() {
                         <span className="text-xs text-slate-400">未綁定公電</span>
                       )}
                     </td>
+                    <td className="px-5 py-3.5 text-right whitespace-nowrap">
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(r)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        編輯
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -290,10 +361,12 @@ export default function LandlordRoomsPage() {
         </div>
       )}
 
-      {/* 新增房間 Modal (FR-03) */}
+      {/* 新增／編輯房間 Modal */}
       {modalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
           onClick={() => !submitting && setModalOpen(false)}
         >
           <div
@@ -301,7 +374,11 @@ export default function LandlordRoomsPage() {
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">新增房間與公電分攤</h3>
+              <h3 className="text-base font-bold text-slate-900">
+                {editingRoom
+                  ? `編輯房間 — ${editingRoom.property_name} ${editingRoom.room_number}`
+                  : '新增房間與公電分攤'}
+              </h3>
               <button
                 type="button"
                 disabled={submitting}
@@ -313,6 +390,15 @@ export default function LandlordRoomsPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-5">
+              {editingRoom && (
+                <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 flex items-start gap-2.5 text-xs text-sky-900">
+                  <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
+                  <span>
+                    修改租金、固定水費、電費單價與公電分攤比例，僅套用於之後新結算的帳單，不影響過去已產出的歷史帳單。
+                  </span>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1.5">
@@ -392,6 +478,32 @@ export default function LandlordRoomsPage() {
                 </div>
               </div>
 
+              {/* 房間狀態設定（僅編輯模式顯示；出租中鎖定由合約管理） */}
+              {editingRoom && (
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                    房間狀態
+                  </label>
+                  {editingRoom.status === 'OCCUPIED' ? (
+                    <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+                      <div className="flex items-center gap-2">
+                        <StatusBadge status="OCCUPIED" />
+                        <span>出租中狀態由有效合約控管，若需轉為空房請至「租賃合約管理」提前解約。</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <select
+                      value={form.status}
+                      onChange={(e) => setForm((p) => ({ ...p, status: e.target.value }))}
+                      className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    >
+                      <option value="VACANT">空房可出租</option>
+                      <option value="MAINTENANCE">維修整備中</option>
+                    </select>
+                  )}
+                </div>
+              )}
+
               {/* 公用電表綁定區 */}
               <div className="pt-2 border-t border-slate-200 space-y-3">
                 <div className="flex items-center justify-between">
@@ -428,7 +540,9 @@ export default function LandlordRoomsPage() {
                         <div
                           key={idx}
                           className={`p-3.5 rounded-xl border ${
-                            check.valid ? 'border-slate-200 bg-slate-50/60' : 'border-rose-300 bg-rose-50/50'
+                            check.valid
+                              ? 'border-slate-200 bg-slate-50/60'
+                              : 'border-rose-300 bg-rose-50/50'
                           }`}
                         >
                           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
@@ -443,11 +557,15 @@ export default function LandlordRoomsPage() {
                                 }
                                 className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
                               >
-                                {sharedMeters.map((sm) => (
-                                  <option key={sm.shared_meter_id} value={sm.shared_meter_id}>
-                                    {sm.meter_name}（已用 {formatPercent(sm.total_split_ratio)}）
-                                  </option>
-                                ))}
+                                {sharedMeters.map((sm) => {
+                                  const otherUsed = getOtherRoomsRatio(sm.shared_meter_id);
+                                  return (
+                                    <option key={sm.shared_meter_id} value={sm.shared_meter_id}>
+                                      {sm.meter_name}（{editingRoom ? '他房已用 ' : '已用 '}
+                                      {formatPercent(otherUsed)}）
+                                    </option>
+                                  );
+                                })}
                               </select>
                             </div>
                             <div className="sm:col-span-4">
@@ -482,7 +600,8 @@ export default function LandlordRoomsPage() {
                           <div className="mt-2 flex items-center justify-between text-xs tabular-nums">
                             {check.valid ? (
                               <span className="text-slate-500">
-                                既有 {formatPercent(check.existing)} ＋ 本次{' '}
+                                {editingRoom ? '其他房間 ' : '既有 '}
+                                {formatPercent(check.existing)} ＋ 本房{' '}
                                 {formatPercent(Number(row.split_ratio))} ＝{' '}
                                 <strong className="text-emerald-700">
                                   {formatPercent(check.newTotal)}
@@ -517,7 +636,7 @@ export default function LandlordRoomsPage() {
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-50"
                 >
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                  建立房間
+                  {editingRoom ? '儲存變更' : '建立房間'}
                 </button>
               </div>
             </form>

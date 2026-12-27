@@ -51,7 +51,7 @@ apiClient.interceptors.response.use(
           error.response?.data?.message ||
             (isAccountDisabled
               ? '帳號已被停用，請聯繫系統管理員'
-              : '登入效期已過期，請重新登入')
+              : '登入已逾時，請重新登入')
         );
       }
     }
@@ -66,8 +66,8 @@ apiClient.interceptors.response.use(
 export function getErrorMessage(error, fallback = '操作失敗，請稍後再試') {
   if (!error) return fallback;
   if (error.response?.data?.message) return error.response.data.message;
-  if (error.code === 'ECONNABORTED') return '請求逾時，請確認網路與伺服器狀態';
-  if (error.message === 'Network Error') return '無法連線至後端伺服器，請確認服務是否啟動';
+  if (error.code === 'ECONNABORTED') return '連線逾時，請檢查網路狀態或稍後再試';
+  if (error.message === 'Network Error') return '目前無法連線至系統，請檢查網路狀態或稍後再試';
   return error.message || fallback;
 }
 

@@ -171,7 +171,7 @@ async function generateBill(req, res, next) {
       inTransaction = false;
       return res.status(400).json({
         success: false,
-        message: `此合約目前狀態為「${contract.contract_status}」，僅可對有效中 (ACTIVE) 合約進行結算`,
+        message: '此合約目前非有效中狀態，僅可對有效中合約進行結算',
       });
     }
 
@@ -792,7 +792,7 @@ async function reportPayment(req, res, next) {
 
     return res.status(200).json({
       success: true,
-      message: '繳費資訊已提交，帳單狀態已更新為查核中 (VERIFYING)',
+      message: '繳費資訊已提交，帳單狀態已更新為查核中',
       data: updateRes.rows[0],
     });
   } catch (error) {
@@ -831,13 +831,13 @@ async function verifyPayment(req, res, next) {
       if (!trimmedReason) {
         return res.status(400).json({
           success: false,
-          message: '退回繳費回報時必須填寫退回原因 (reject_reason)',
+          message: '退回繳費回報時必須填寫退回原因',
         });
       }
       if (trimmedReason.length > 200) {
         return res.status(400).json({
           success: false,
-          message: '退回原因 (reject_reason) 長度不可超過 200 字元',
+          message: '退回原因長度不可超過 200 字元',
         });
       }
     }
@@ -869,14 +869,14 @@ async function verifyPayment(req, res, next) {
     if (bill.status === 'PAID') {
       return res.status(409).json({
         success: false,
-        message: '此帳單已完成核銷 (PAID)，不可重複操作',
+        message: '此帳單已完成核銷，不可重複操作',
       });
     }
 
     if (bill.status !== 'VERIFYING') {
       return res.status(400).json({
         success: false,
-        message: `此帳單目前狀態為「${bill.status}」，僅可審核查核中 (VERIFYING) 之帳單`,
+        message: '此帳單目前非查核中狀態，無法進行審核',
       });
     }
 
@@ -910,7 +910,7 @@ async function verifyPayment(req, res, next) {
       const approveRes = await db.query(approveQuery, [bill_id]);
       return res.status(200).json({
         success: true,
-        message: '已確認收款並完成帳單核銷 (PAID)',
+        message: '已確認收款並完成帳單核銷',
         data: approveRes.rows[0],
       });
     } else {
@@ -941,7 +941,7 @@ async function verifyPayment(req, res, next) {
       const rejectRes = await db.query(rejectQuery, [trimmedReason, bill_id]);
       return res.status(200).json({
         success: true,
-        message: '已退回繳費回報，帳單已恢復為待繳費 (UNPAID)',
+        message: '已退回繳費回報，帳單已恢復為待繳費',
         data: rejectRes.rows[0],
       });
     }

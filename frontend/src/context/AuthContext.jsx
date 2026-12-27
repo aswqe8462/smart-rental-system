@@ -39,7 +39,7 @@ export function AuthProvider({ children }) {
       if (handlingAuthErrorRef.current) return;
       handlingAuthErrorRef.current = true;
       clearSession();
-      toast.error(message || '登入效期已過期，請重新登入');
+      toast.error(message || '登入已逾時，請重新登入');
       navigate('/login', { replace: true });
       setTimeout(() => {
         handlingAuthErrorRef.current = false;

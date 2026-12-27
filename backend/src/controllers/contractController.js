@@ -107,7 +107,7 @@ async function createContract(req, res, next) {
     if (targetRoom.status === 'MAINTENANCE') {
       return res.status(400).json({
         success: false,
-        message: '該房間目前處於維修狀態 (MAINTENANCE)，無法建立租約',
+        message: '該房間目前處於維修中，無法建立租約',
       });
     }
 
@@ -129,6 +129,34 @@ async function createContract(req, res, next) {
     // 4. 開始單一 Transaction 執行三大動作
     await client.query('BEGIN');
     inTransaction = true;
+
+    // 鎖定目標房客帳號並驗證同一房客同時僅能承租一間房間（方案 3-A，避免併發重複簽約）
+    await client.query('SELECT user_id FROM Users WHERE user_id = $1 FOR UPDATE;', [
+      targetTenant.user_id,
+    ]);
+    const existingTenantContractRes = await client.query(
+      `
+        SELECT c.contract_id, r.landlord_id, r.property_name, r.room_number
+        FROM Contracts c
+        JOIN Rooms r ON c.room_id = r.room_id
+        WHERE c.tenant_id = $1 AND c.status = 'ACTIVE'
+        LIMIT 1;
+      `,
+      [targetTenant.user_id]
+    );
+    if (existingTenantContractRes.rows.length > 0) {
+      const existing = existingTenantContractRes.rows[0];
+      await client.query('ROLLBACK');
+      inTransaction = false;
+      const roomDetail =
+        existing.landlord_id === landlordId
+          ? `「${existing.property_name} ${existing.room_number}」`
+          : '其他房間';
+      return res.status(409).json({
+        success: false,
+        message: `房客「${targetTenant.full_name}」目前已承租${roomDetail}，同一房客同時僅能承租一間房間，請先終止原租約後再建立新合約`,
+      });
+    }
 
     // (a) 寫入 Contracts 表格 (status = 'ACTIVE')
     const insertContractQuery = `
@@ -152,7 +180,7 @@ async function createContract(req, res, next) {
         inTransaction = false;
         return res.status(409).json({
           success: false,
-          message: `該房間「${targetRoom.property_name} ${targetRoom.room_number}」目前已有生效中 (ACTIVE) 的租約`,
+          message: `該房間「${targetRoom.property_name} ${targetRoom.room_number}」目前已有生效中的租約`,
         });
       }
       throw insertErr;
@@ -321,7 +349,7 @@ async function terminateContract(req, res, next) {
     if (contractInfo.status !== 'ACTIVE') {
       return res.status(400).json({
         success: false,
-        message: `此合約目前狀態為「${contractInfo.status}」，非有效中 (ACTIVE)，無法執行終止`,
+        message: '此合約目前非有效中狀態，無法執行終止',
       });
     }
 
@@ -350,7 +378,7 @@ async function terminateContract(req, res, next) {
 
     return res.status(200).json({
       success: true,
-      message: `合約已成功終止，房間「${contractInfo.property_name} ${contractInfo.room_number}」已恢復為空房 (VACANT)`,
+      message: `合約已成功終止，房間「${contractInfo.property_name} ${contractInfo.room_number}」已恢復為空房`,
       data: updateContractRes.rows[0],
     });
   } catch (error) {

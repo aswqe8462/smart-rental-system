@@ -1,5 +1,7 @@
 const db = require('../config/db');
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
 /**
  * 新增房東名下的公用電表 (僅限 LANDLORD)
  * POST /api/v1/shared-meters
@@ -88,7 +90,90 @@ async function getSharedMeters(req, res, next) {
   }
 }
 
+/**
+ * 編輯公用電表名稱與用途說明 (僅限所屬 LANDLORD)
+ * PUT /api/v1/shared-meters/:shared_meter_id
+ */
+async function updateSharedMeter(req, res, next) {
+  try {
+    const landlordId = req.user.user_id;
+    const { shared_meter_id } = req.params;
+    const { meter_name, description } = req.body;
+
+    if (!shared_meter_id || !UUID_REGEX.test(shared_meter_id)) {
+      return res.status(400).json({
+        success: false,
+        message: '公用電表 ID 格式不正確 (須為 UUID)',
+      });
+    }
+
+    if (!meter_name || typeof meter_name !== 'string' || !meter_name.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: '請提供公用電表名稱 (meter_name)',
+      });
+    }
+
+    const trimmedName = meter_name.trim();
+    const trimmedDesc =
+      description !== undefined && description !== null && typeof description === 'string' && description.trim()
+        ? description.trim()
+        : null;
+
+    if (trimmedName.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: '公用電表名稱長度不可超過 100 字元',
+      });
+    }
+
+    if (trimmedDesc && trimmedDesc.length > 255) {
+      return res.status(400).json({
+        success: false,
+        message: '公用電表說明長度不可超過 255 字元',
+      });
+    }
+
+    const checkRes = await db.query(
+      'SELECT shared_meter_id, landlord_id FROM Shared_Meters WHERE shared_meter_id = $1;',
+      [shared_meter_id]
+    );
+    if (checkRes.rows.length === 0) {
+      return res.status(404).json({
+        success: false,
+        message: '找不到指定的公用電表',
+      });
+    }
+    if (checkRes.rows[0].landlord_id !== landlordId) {
+      return res.status(403).json({
+        success: false,
+        message: '權限不足：您無權修改其他房東之公用電表',
+      });
+    }
+
+    const updateRes = await db.query(
+      `
+        UPDATE Shared_Meters
+        SET meter_name = $1,
+            description = $2
+        WHERE shared_meter_id = $3
+        RETURNING shared_meter_id, landlord_id, meter_name, description;
+      `,
+      [trimmedName, trimmedDesc, shared_meter_id]
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: '公用電表資訊已更新',
+      data: updateRes.rows[0],
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 module.exports = {
   createSharedMeter,
   getSharedMeters,
+  updateSharedMeter,
 };

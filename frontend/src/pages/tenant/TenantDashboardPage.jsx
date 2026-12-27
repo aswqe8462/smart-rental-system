@@ -112,7 +112,7 @@ export default function TenantDashboardPage() {
                 <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
                 <p className="text-sm text-rose-900">
                   您有 <span className="font-bold tabular-nums">{overdueBills.length}</span>{' '}
-                  筆帳單已逾期未繳（OVERDUE），請儘速完成轉帳並回報匯款帳號後五碼。
+                  筆帳單已逾期未繳，請儘速完成轉帳並回報匯款帳號後五碼。
                 </p>
               </div>
               <Link

@@ -18,7 +18,9 @@ export default function ImageLightbox({ imageUrl, caption, onClose }) {
 
   return (
     <div
-      className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      className="fixed inset-0 !mt-0 z-[90] flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm"
       onClick={onClose}
     >
       <div

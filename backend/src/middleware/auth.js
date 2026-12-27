@@ -16,7 +16,7 @@ function authenticateToken(req, res, next) {
   if (!token) {
     return res.status(401).json({
       success: false,
-      message: '未提供身份驗證 Token，存取被拒絕',
+      message: '請先登入系統後再操作',
     });
   }
 
@@ -33,8 +33,8 @@ function authenticateToken(req, res, next) {
       return res.status(401).json({
         success: false,
         message: err.name === 'TokenExpiredError'
-          ? 'Token 已過期，請重新登入'
-          : 'Token 無效，存取被拒絕',
+          ? '登入已逾時，請重新登入'
+          : '登入狀態已失效，請重新登入',
       });
     }
 

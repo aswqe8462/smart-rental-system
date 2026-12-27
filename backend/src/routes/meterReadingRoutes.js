@@ -13,4 +13,10 @@ router.post('/', handleSingleUpload('meter_photo'), meterReadingController.creat
 // GET /api/v1/meter-readings (依身分查歷史抄表與照片)
 router.get('/', meterReadingController.getMeterReadings);
 
+// PUT /api/v1/meter-readings/:reading_id (未出帳抄表修改度數與選填重傳照片)
+router.put('/:reading_id', handleSingleUpload('meter_photo'), meterReadingController.updateMeterReading);
+
+// DELETE /api/v1/meter-readings/:reading_id (未出帳抄表收回刪除)
+router.delete('/:reading_id', meterReadingController.deleteMeterReading);
+
 module.exports = router;

@@ -51,6 +51,7 @@ export default function LandlordBillsPage() {
   const [loading, setLoading] = useState(true);
 
   const [statusFilter, setStatusFilter] = useState(searchParams.get('status') || '');
+  const [roomFilter, setRoomFilter] = useState('');
   const [monthFilter, setMonthFilter] = useState('');
 
   // 明細、燈箱與核銷/退回 Modal
@@ -74,6 +75,7 @@ export default function LandlordBillsPage() {
     try {
       const billParams = {};
       if (statusFilter) billParams.status = statusFilter;
+      if (roomFilter) billParams.room_id = roomFilter;
       if (monthFilter) billParams.billing_month = monthFilter;
 
       const [billsRes, contractsRes, roomsRes, readingsRes] = await Promise.all([
@@ -91,7 +93,7 @@ export default function LandlordBillsPage() {
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, monthFilter, toast]);
+  }, [statusFilter, roomFilter, monthFilter, toast]);
 
   useEffect(() => {
     fetchAll();
@@ -101,6 +103,26 @@ export default function LandlordBillsPage() {
     () => contracts.filter((c) => c.status === 'ACTIVE'),
     [contracts]
   );
+
+  // 房間／房客下拉篩選選項（顯示物件房號＋目前承租房客姓名或空房）
+  const roomFilterOptions = useMemo(() => {
+    const activeByRoom = new Map();
+    activeContracts.forEach((c) => {
+      activeByRoom.set(c.room_id, c);
+    });
+    return rooms.map((r) => {
+      const activeC = activeByRoom.get(r.room_id);
+      const tenantLabel = activeC
+        ? activeC.tenant_name
+        : r.status === 'MAINTENANCE'
+          ? '維修中'
+          : '空房';
+      return {
+        room_id: r.room_id,
+        label: `${r.property_name} ${r.room_number} — ${tenantLabel}`,
+      };
+    });
+  }, [rooms, activeContracts]);
 
   // 根據選定合約建立公用電表輸入列
   const buildSharedUsageRows = useCallback(
@@ -271,6 +293,9 @@ export default function LandlordBillsPage() {
   };
 
   const handleStatusTab = (val) => {
+    if (statusFilter !== val) {
+      setLoading(true);
+    }
     setStatusFilter(val);
     if (val) {
       setSearchParams({ status: val });
@@ -313,7 +338,7 @@ export default function LandlordBillsPage() {
         <div className="flex flex-wrap items-center gap-2">
           {[
             { value: '', label: '全部狀態' },
-            { value: 'VERIFYING', label: '查核中 (待核銷)' },
+            { value: 'VERIFYING', label: '查核中' },
             { value: 'OVERDUE', label: '已逾期' },
             { value: 'UNPAID', label: '待繳費' },
             { value: 'PAID', label: '已繳費' },
@@ -333,20 +358,44 @@ export default function LandlordBillsPage() {
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            aria-label="依房間或房客篩選帳單"
+            value={roomFilter}
+            onChange={(e) => {
+              setLoading(true);
+              setRoomFilter(e.target.value);
+            }}
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          >
+            <option value="">全部房間 / 房客</option>
+            {roomFilterOptions.map((opt) => (
+              <option key={opt.room_id} value={opt.room_id}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+
           <input
             type="month"
             value={monthFilter}
-            onChange={(e) => setMonthFilter(e.target.value)}
+            onChange={(e) => {
+              setLoading(true);
+              setMonthFilter(e.target.value);
+            }}
             className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
-          {monthFilter && (
+          {(roomFilter || monthFilter) && (
             <button
               type="button"
-              onClick={() => setMonthFilter('')}
+              onClick={() => {
+                setLoading(true);
+                setRoomFilter('');
+                setMonthFilter('');
+              }}
               className="text-xs font-medium text-slate-500 hover:text-slate-800 px-2 py-1"
             >
-              清除月份
+              清除篩選
             </button>
           )}
         </div>
@@ -469,7 +518,9 @@ export default function LandlordBillsPage() {
       {/* 產生月結帳單 Modal (FR-06) */}
       {genOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
           onClick={() => !generating && setGenOpen(false)}
         >
           <div
@@ -495,7 +546,7 @@ export default function LandlordBillsPage() {
                 </label>
                 {activeContracts.length === 0 ? (
                   <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3">
-                    目前無有效中 (ACTIVE) 租約，請先建立租約並完成當月抄表。
+                    目前無有效中租約，請先建立租約並完成當月抄表。
                   </p>
                 ) : (
                   <select
@@ -636,7 +687,7 @@ export default function LandlordBillsPage() {
                       {formatKwh(billPreview.indKwh)} 度 × {formatRate(billPreview.rate)})
                     </span>
                     <span className="text-right font-semibold">{formatCurrency(billPreview.indElecAmount)}</span>
-                    <span>公電分攤電費 (ROUND 總和)</span>
+                    <span>公電分攤電費</span>
                     <span className="text-right font-semibold">{formatCurrency(billPreview.sharedElecAmount)}</span>
                   </div>
                   <div className="pt-2 border-t border-indigo-200 flex items-center justify-between text-sm font-extrabold text-indigo-900 tabular-nums">
@@ -680,12 +731,12 @@ export default function LandlordBillsPage() {
         }
         description={
           verifyTarget?.action === 'APPROVE'
-            ? `請確認已收到「${verifyTarget?.bill?.property_name} ${verifyTarget?.bill?.room_number}」金額 ${formatCurrency(verifyTarget?.bill?.total_amount)}（房客回報帳號後五碼：${verifyTarget?.bill?.account_last_five}）。確認後帳單將變為已繳費 (PAID) 並記錄核銷時間。`
-            : `退回「${verifyTarget?.bill?.property_name} ${verifyTarget?.bill?.room_number}（後五碼：${verifyTarget?.bill?.account_last_five}）」後，帳單將退回待繳費 (UNPAID)，並顯示您填寫的退回原因給房客。`
+            ? `請確認已收到「${verifyTarget?.bill?.property_name} ${verifyTarget?.bill?.room_number}」金額 ${formatCurrency(verifyTarget?.bill?.total_amount)}（房客回報帳號後五碼：${verifyTarget?.bill?.account_last_five}）。確認後帳單將變為已繳費並記錄核銷時間。`
+            : `退回「${verifyTarget?.bill?.property_name} ${verifyTarget?.bill?.room_number}（後五碼：${verifyTarget?.bill?.account_last_five}）」後，帳單將退回待繳費，並顯示您填寫的退回原因給房客。`
         }
-        confirmText={verifyTarget?.action === 'APPROVE' ? '確認入帳核銷 (PAID)' : '確認退回 (UNPAID)'}
+        confirmText={verifyTarget?.action === 'APPROVE' ? '確認入帳核銷' : '確認退回'}
         requireInput={verifyTarget?.action === 'REJECT'}
-        inputLabel="退回原因說明 (reject_reason)"
+        inputLabel="退回原因說明"
         inputPlaceholder="例：查無此末五碼入帳紀錄，或轉帳金額短少 500 元，請重新核對"
         loading={verifying}
         onConfirm={handleVerifyConfirm}

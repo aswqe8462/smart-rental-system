@@ -101,7 +101,7 @@ export default function AdminDashboardPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">全站統計儀表板</h1>
           <p className="text-sm text-slate-500 mt-1">
-            即時檢視全平台帳號、房況、合約與帳單核銷概況（逾期狀態依台灣時區即時同步）
+            即時檢視全平台帳號、房況、合約與帳單核銷概況
           </p>
         </div>
         <div className="flex items-center gap-2.5">
@@ -129,8 +129,8 @@ export default function AdminDashboardPage() {
           <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
           <p className="text-sm text-rose-800">
             目前全站共有{' '}
-            <span className="font-bold tabular-nums">{b.overdue_bills}</span> 筆逾期未繳帳單（OVERDUE），另有{' '}
-            <span className="font-bold tabular-nums">{b.verifying_bills ?? 0}</span> 筆待房東核銷（VERIFYING）。
+            <span className="font-bold tabular-nums">{b.overdue_bills}</span> 筆逾期未繳帳單，另有{' '}
+            <span className="font-bold tabular-nums">{b.verifying_bills ?? 0}</span> 筆待房東核銷。
           </p>
         </div>
       )}
@@ -186,19 +186,19 @@ export default function AdminDashboardPage() {
             </p>
           </div>
           <div className="p-4 rounded-xl bg-orange-50/70 border border-orange-100">
-            <p className="text-xs font-medium text-orange-700">待繳費 (UNPAID)</p>
+            <p className="text-xs font-medium text-orange-700">待繳費</p>
             <p className="mt-1.5 text-2xl font-bold text-orange-900 tabular-nums">
               {b.unpaid_bills ?? 0}
             </p>
           </div>
           <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-100">
-            <p className="text-xs font-medium text-amber-700">查核中 (VERIFYING)</p>
+            <p className="text-xs font-medium text-amber-700">查核中</p>
             <p className="mt-1.5 text-2xl font-bold text-amber-900 tabular-nums">
               {b.verifying_bills ?? 0}
             </p>
           </div>
           <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-100">
-            <p className="text-xs font-medium text-emerald-700">已核銷 (PAID)</p>
+            <p className="text-xs font-medium text-emerald-700">已核銷</p>
             <p className="mt-1.5 text-2xl font-bold text-emerald-900 tabular-nums">
               {b.paid_bills ?? 0}
             </p>

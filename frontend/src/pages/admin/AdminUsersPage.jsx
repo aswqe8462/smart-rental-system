@@ -96,17 +96,23 @@ export default function AdminUsersPage() {
           </div>
           <select
             value={filters.role}
-            onChange={(e) => setFilters((p) => ({ ...p, role: e.target.value }))}
+            onChange={(e) => {
+              setLoading(true);
+              setFilters((p) => ({ ...p, role: e.target.value }));
+            }}
             className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
             <option value="">全部角色</option>
-            <option value="ADMIN">系統管理員 (ADMIN)</option>
-            <option value="LANDLORD">房東 (LANDLORD)</option>
-            <option value="TENANT">房客 (TENANT)</option>
+            <option value="ADMIN">系統管理員</option>
+            <option value="LANDLORD">房東</option>
+            <option value="TENANT">房客</option>
           </select>
           <select
             value={filters.is_active}
-            onChange={(e) => setFilters((p) => ({ ...p, is_active: e.target.value }))}
+            onChange={(e) => {
+              setLoading(true);
+              setFilters((p) => ({ ...p, is_active: e.target.value }));
+            }}
             className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
           >
             <option value="">全部狀態</option>
