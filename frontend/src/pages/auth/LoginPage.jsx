@@ -19,7 +19,7 @@ const DEMO_ACCOUNTS = [
   },
   {
     label: '示範房客',
-    email: 'tenant1.demo@smartrental.com',
+    email: 'tenant2.demo@smartrental.com',
     password: 'Demo123!',
   },
 ];
