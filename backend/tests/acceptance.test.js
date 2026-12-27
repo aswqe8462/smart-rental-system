@@ -42,7 +42,38 @@ const TEST_USERS = {
     phone: `0983${RUN_ID}`,
     role: 'TENANT',
   },
+  tenantC: {
+    email: `test_tenant_c_${RUN_ID}@example.com`,
+    password: 'Password123',
+    full_name: '測試房客C',
+    phone: `0984${RUN_ID}`,
+    role: 'TENANT',
+  },
 };
+
+function getTaipeiTestDates() {
+  const taipeiNow = new Date(Date.now() + 8 * 60 * 60 * 1000);
+  const y = taipeiNow.getUTCFullYear();
+  const m = taipeiNow.getUTCMonth();
+  const d = taipeiNow.getUTCDate();
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const fmtDate = (dt) =>
+    `${dt.getUTCFullYear()}-${pad2(dt.getUTCMonth() + 1)}-${pad2(dt.getUTCDate())}`;
+
+  const currentMonth = `${y}-${pad2(m + 1)}`;
+  const startDt = new Date(Date.UTC(y, m - 1, 1));
+  const endDt = new Date(Date.UTC(y + 1, m - 1, 0));
+  const futureDueDt = new Date(Date.UTC(y, m, d + 15));
+
+  return {
+    currentMonth,
+    contractStartDate: fmtDate(startDt),
+    contractEndDate: fmtDate(endDt),
+    futureDueDate: fmtDate(futureDueDt),
+  };
+}
+
+const TEST_DATES = getTaipeiTestDates();
 
 const uploadedStoragePaths = [];
 let server = null;
@@ -257,6 +288,9 @@ async function runTests() {
     tenantBToken = regB.body.data.token;
     tenantBUser = regB.body.data.user;
 
+    const regC = await apiJson('POST', '/auth/register', { body: TEST_USERS.tenantC });
+    assert.strictEqual(regC.status, 201);
+
     recordPass('FR-01 使用者註冊、格式檢驗、409 衝突與 JWT 2h 效期');
   }
 
@@ -403,8 +437,8 @@ async function runTests() {
       body: {
         room_id: room301.room_id,
         tenant_email: TEST_USERS.tenantA.email,
-        start_date: '2026-10-01',
-        end_date: '2027-09-30',
+        start_date: TEST_DATES.contractStartDate,
+        end_date: TEST_DATES.contractEndDate,
         deposit_amount: 16000,
         initial_meter_reading: 1250.5,
       },
@@ -421,8 +455,8 @@ async function runTests() {
       body: {
         room_id: room302.room_id,
         tenant_email: TEST_USERS.tenantB.email,
-        start_date: '2026-10-01',
-        end_date: '2027-09-30',
+        start_date: TEST_DATES.contractStartDate,
+        end_date: TEST_DATES.contractEndDate,
         deposit_amount: 15000,
         initial_meter_reading: 500.0,
       },
@@ -430,19 +464,23 @@ async function runTests() {
     assert.strictEqual(c302Res.status, 201);
     contract302 = c302Res.body.data.contract;
 
-    // TC-04: 嘗試對已有 ACTIVE 租約的房 302 再次建立租約 -> 23505 -> HTTP 409
+    // TC-04: 嘗試對已有 ACTIVE 租約的房 302 再次建立租約 (使用無約房客 C 確保直擊資料庫 23505 唯一索引) -> HTTP 409
     const dupContractRes = await apiJson('POST', '/contracts', {
       token: landlordToken,
       body: {
         room_id: room302.room_id,
-        tenant_email: TEST_USERS.tenantA.email,
-        start_date: '2026-11-01',
-        end_date: '2027-10-31',
+        tenant_email: TEST_USERS.tenantC.email,
+        start_date: TEST_DATES.contractStartDate,
+        end_date: TEST_DATES.contractEndDate,
         deposit_amount: 15000,
         initial_meter_reading: 510.0,
       },
     });
     assert.strictEqual(dupContractRes.status, 409);
+    assert.ok(
+      dupContractRes.body.message.includes('目前已有生效中的租約'),
+      `預期 TC-04 命中同房重複租約 23505，實際訊息：${dupContractRes.body.message}`
+    );
 
     recordPass('TC-04 / FR-04 簽約交易、房間轉 OCCUPIED、期初讀數與重複有效租約 409 阻擋');
   }
@@ -456,7 +494,7 @@ async function runTests() {
       token: tenantAToken,
       fields: {
         room_id: room301.room_id,
-        billing_month: '2026-11',
+        billing_month: TEST_DATES.currentMonth,
         current_reading: '1350.5',
       },
       file: {
@@ -473,7 +511,7 @@ async function runTests() {
       token: tenantAToken,
       fields: {
         room_id: room301.room_id,
-        billing_month: '2026-11',
+        billing_month: TEST_DATES.currentMonth,
         current_reading: '1240.0',
       },
       file: {
@@ -500,7 +538,7 @@ async function runTests() {
       token: tenantBToken,
       fields: {
         room_id: room301.room_id,
-        billing_month: '2026-11',
+        billing_month: TEST_DATES.currentMonth,
         current_reading: '1350.5',
       },
       file: {
@@ -512,12 +550,12 @@ async function runTests() {
     });
     assert.strictEqual(wrongTenantReading.status, 403);
 
-    // 正常抄表：房客 A 上傳房 301 2026-11 讀數 1350.5 (用電 100.0 度)
+    // 正常抄表：房客 A 上傳房 301 當月讀數 1350.5 (用電 100.0 度)
     const r301Reading = await apiMultipart('/meter-readings', {
       token: tenantAToken,
       fields: {
         room_id: room301.room_id,
-        billing_month: '2026-11',
+        billing_month: TEST_DATES.currentMonth,
         current_reading: '1350.5',
       },
       file: {
@@ -537,7 +575,7 @@ async function runTests() {
       token: tenantAToken,
       fields: {
         room_id: room301.room_id,
-        billing_month: '2026-11',
+        billing_month: TEST_DATES.currentMonth,
         current_reading: '1360.0',
       },
       file: {
@@ -549,12 +587,12 @@ async function runTests() {
     });
     assert.strictEqual(dupReading.status, 409);
 
-    // 房客 B 上傳房 302 2026-11 讀數 550.0 (用電 50.0 度)
+    // 房客 B 上傳房 302 當月讀數 550.0 (用電 50.0 度)
     const r302Reading = await apiMultipart('/meter-readings', {
       token: tenantBToken,
       fields: {
         room_id: room302.room_id,
-        billing_month: '2026-11',
+        billing_month: TEST_DATES.currentMonth,
         current_reading: '550.0',
       },
       file: {
@@ -581,8 +619,8 @@ async function runTests() {
       token: landlordToken,
       body: {
         contract_id: contract301.contract_id,
-        billing_month: '2026-11',
-        due_date: '2026-12-31',
+        billing_month: TEST_DATES.currentMonth,
+        due_date: TEST_DATES.futureDueDate,
         shared_meter_usages: [
           {
             shared_meter_id: sharedMeterA.shared_meter_id,
@@ -606,8 +644,8 @@ async function runTests() {
       token: landlordToken,
       body: {
         contract_id: contract301.contract_id,
-        billing_month: '2026-11',
-        due_date: '2026-12-31',
+        billing_month: TEST_DATES.currentMonth,
+        due_date: TEST_DATES.futureDueDate,
         shared_meter_usages: [],
       },
     });
@@ -618,7 +656,7 @@ async function runTests() {
       token: landlordToken,
       body: {
         contract_id: contract302.contract_id,
-        billing_month: '2026-11',
+        billing_month: TEST_DATES.currentMonth,
         due_date: '2020-01-01',
         shared_meter_usages: [
           {
