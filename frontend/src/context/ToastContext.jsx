@@ -7,23 +7,27 @@ let toastSeq = 0;
 
 const TOAST_STYLES = {
   success: {
-    container: 'bg-white border-emerald-200 text-slate-800',
-    iconWrap: 'text-emerald-600',
+    container: 'bg-surface border-status-paidBorder text-ink',
+    iconWrap: 'text-status-paidText',
+    accent: 'bg-status-paidText',
     Icon: CheckCircle2,
   },
   error: {
-    container: 'bg-white border-rose-200 text-slate-800',
-    iconWrap: 'text-rose-600',
+    container: 'bg-surface border-status-dangerBorder text-ink',
+    iconWrap: 'text-status-dangerText',
+    accent: 'bg-status-dangerText',
     Icon: AlertCircle,
   },
   warning: {
-    container: 'bg-white border-amber-200 text-slate-800',
-    iconWrap: 'text-amber-600',
+    container: 'bg-surface border-status-warnBorder text-ink',
+    iconWrap: 'text-status-warnText',
+    accent: 'bg-status-warnText',
     Icon: AlertTriangle,
   },
   info: {
-    container: 'bg-white border-indigo-200 text-slate-800',
-    iconWrap: 'text-indigo-600',
+    container: 'bg-surface border-pine-200 text-ink',
+    iconWrap: 'text-pine-700',
+    accent: 'bg-pine-700',
     Icon: Info,
   },
 };
@@ -66,7 +70,7 @@ export function ToastProvider({ children }) {
       {/* 全域 Toast 容器 */}
       <div
         aria-live="polite"
-        className="fixed top-4 right-4 z-[100] flex flex-col gap-2.5 w-[calc(100vw-2rem)] max-w-sm pointer-events-none"
+        className="fixed top-4 right-4 z-[100] flex flex-col gap-2.5 w-[calc(100vw-2rem)] max-w-sm pointer-events-none no-print"
       >
         {toasts.map((t) => {
           const style = TOAST_STYLES[t.type] || TOAST_STYLES.info;
@@ -75,8 +79,9 @@ export function ToastProvider({ children }) {
             <div
               key={t.id}
               role="alert"
-              className={`pointer-events-auto flex items-start gap-3 px-4 py-3 rounded-xl border shadow-lg transition-all ${style.container}`}
+              className={`pointer-events-auto relative overflow-hidden flex items-start gap-3 pl-4 pr-3.5 py-3.5 rounded-2xl border shadow-panel animate-fade-up ${style.container}`}
             >
+              <span className={`absolute left-0 top-0 bottom-0 w-1 ${style.accent}`} />
               <Icon className={`w-5 h-5 shrink-0 mt-0.5 ${style.iconWrap}`} />
               <p className="text-sm font-medium leading-relaxed flex-1 break-words">
                 {t.message}
@@ -84,7 +89,7 @@ export function ToastProvider({ children }) {
               <button
                 type="button"
                 onClick={() => dismissToast(t.id)}
-                className="text-slate-400 hover:text-slate-600 transition-colors p-0.5"
+                className="text-ink-subtle hover:text-ink transition-colors p-0.5"
                 aria-label="關閉通知"
               >
                 <X className="w-4 h-4" />

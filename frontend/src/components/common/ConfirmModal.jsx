@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, X, Loader2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, X, Loader2 } from 'lucide-react';
 
 /**
  * 通用二次確認視窗（支援高風險動作確認與選填／必填文字原因）
@@ -33,17 +33,19 @@ export default function ConfirmModal({
 
   const confirmBtnClass =
     variant === 'danger'
-      ? 'bg-rose-600 hover:bg-rose-700 text-white'
+      ? 'bg-status-dangerText hover:opacity-90 text-white'
       : variant === 'success'
-        ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-        : 'bg-indigo-600 hover:bg-indigo-700 text-white';
+        ? 'bg-pine-700 hover:bg-pine-800 text-white'
+        : 'bg-pine-700 hover:bg-pine-800 text-white';
 
   const iconWrapClass =
     variant === 'danger'
-      ? 'bg-rose-50 text-rose-600'
+      ? 'bg-status-dangerBg text-status-dangerText'
       : variant === 'success'
-        ? 'bg-emerald-50 text-emerald-600'
-        : 'bg-indigo-50 text-indigo-600';
+        ? 'bg-status-paidBg text-status-paidText'
+        : 'bg-pine-50 text-pine-700';
+
+  const Icon = variant === 'success' ? CheckCircle2 : AlertTriangle;
 
   const handleConfirm = () => {
     if (requireInput) {
@@ -62,40 +64,40 @@ export default function ConfirmModal({
     <div
       role="dialog"
       aria-modal="true"
-      className="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
+      className="fixed inset-0 !mt-0 z-[70] flex items-center justify-center p-4 bg-ink/45 backdrop-blur-[2px]"
       onClick={() => !loading && onClose()}
     >
       <div
-        className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden"
+        className="w-full max-w-md bg-surface rounded-2xl border border-line shadow-panel overflow-hidden animate-fade-up"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="p-6">
           <div className="flex items-start gap-4">
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${iconWrapClass}`}>
-              <AlertTriangle className="w-5 h-5" />
+              <Icon className="w-5 h-5" />
             </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-base font-bold text-slate-900">{title}</h3>
+                <h3 className="text-base font-bold text-ink">{title}</h3>
                 <button
                   type="button"
                   disabled={loading}
                   onClick={onClose}
-                  className="text-slate-400 hover:text-slate-600 p-1 rounded-lg"
+                  className="text-ink-subtle hover:text-ink p-1 rounded-lg transition-colors"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
               {description && (
-                <p className="mt-2 text-sm text-slate-600 leading-relaxed">{description}</p>
+                <p className="mt-2 text-sm text-ink-muted leading-relaxed">{description}</p>
               )}
             </div>
           </div>
 
           {requireInput && (
             <div className="mt-4">
-              <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                {inputLabel} <span className="text-rose-500">*</span>
+              <label className="block text-sm font-medium text-ink mb-1.5">
+                {inputLabel} <span className="text-status-dangerText">*</span>
               </label>
               <textarea
                 rows={3}
@@ -106,11 +108,11 @@ export default function ConfirmModal({
                   if (inputError) setInputError('');
                 }}
                 placeholder={inputPlaceholder}
-                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                className="arch-input"
               />
               <div className="mt-1 flex items-center justify-between text-xs">
-                <span className="text-rose-600">{inputError}</span>
-                <span className="text-slate-400 tabular-nums">
+                <span className="text-status-dangerText">{inputError}</span>
+                <span className="text-ink-subtle font-mono tabular-nums">
                   {inputValue.length} / {inputMaxLength}
                 </span>
               </div>
@@ -118,12 +120,12 @@ export default function ConfirmModal({
           )}
         </div>
 
-        <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5">
+        <div className="px-6 py-4 bg-surface-sub border-t border-line flex items-center justify-end gap-2.5">
           <button
             type="button"
             disabled={loading}
             onClick={onClose}
-            className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50 disabled:opacity-50"
+            className="arch-btn-secondary py-2"
           >
             {cancelText}
           </button>
@@ -131,7 +133,7 @@ export default function ConfirmModal({
             type="button"
             disabled={loading}
             onClick={handleConfirm}
-            className={`inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-50 ${confirmBtnClass}`}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all disabled:opacity-50 ${confirmBtnClass}`}
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
             {confirmText}

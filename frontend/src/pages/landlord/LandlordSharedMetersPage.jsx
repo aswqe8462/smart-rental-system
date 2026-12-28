@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Gauge, Plus, X, Loader2, RefreshCw, Pencil } from 'lucide-react';
 import apiClient, { getErrorMessage } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
-import LoadingSpinner from '../../components/common/LoadingSpinner';
+import { CardGridSkeleton } from '../../components/common/SkeletonLoader';
 import EmptyState from '../../components/common/EmptyState';
 import { formatPercent } from '../../utils/format';
 
@@ -85,27 +85,21 @@ export default function LandlordSharedMetersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">公用電表管理</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            管理公共區域電表（如走廊照明、洗衣機、梯間公電），即時檢視各公電表已分配比例總和
+          <h1 className="font-display text-ink">
+            公用電表管理
+          </h1>
+          <p className="text-sm text-ink-muted mt-1">
+            管理公共區域電表（走廊照明、洗衣機、梯間公電），即時檢視已分配分攤比例總和
           </p>
         </div>
         <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={fetchMeters}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50"
-          >
+          <button type="button" onClick={fetchMeters} className="arch-btn-secondary">
             <RefreshCw className="w-4 h-4" />
             重新整理
           </button>
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 shadow-sm"
-          >
+          <button type="button" onClick={openCreateModal} className="arch-btn-primary">
             <Plus className="w-4 h-4" />
             新增公用電表
           </button>
@@ -113,7 +107,7 @@ export default function LandlordSharedMetersPage() {
       </div>
 
       {loading ? (
-        <LoadingSpinner text="載入公用電表清單中..." />
+        <CardGridSkeleton count={3} />
       ) : meters.length === 0 ? (
         <EmptyState
           icon={Gauge}
@@ -133,19 +127,19 @@ export default function LandlordSharedMetersPage() {
             return (
               <div
                 key={m.shared_meter_id}
-                className="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between gap-4"
+                className="arch-card-hover p-5 flex flex-col justify-between gap-4"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-10 h-10 rounded-xl bg-pine-50 text-pine-700 flex items-center justify-center shrink-0">
                         <Gauge className="w-5 h-5" />
                       </div>
                       <div className="min-w-0">
-                        <h3 className="font-bold text-slate-900 truncate">{m.meter_name}</h3>
-                        <p className="text-xs text-slate-500 mt-0.5">
+                        <h3 className="font-bold text-ink truncate">{m.meter_name}</h3>
+                        <p className="text-xs text-ink-muted mt-0.5">
                           已綁定{' '}
-                          <span className="font-semibold text-slate-700 tabular-nums">
+                          <span className="font-mono font-bold text-ink tabular-nums">
                             {m.bound_rooms_count}
                           </span>{' '}
                           間房
@@ -155,8 +149,8 @@ export default function LandlordSharedMetersPage() {
                     <span
                       className={`text-xs font-semibold px-2.5 py-0.5 rounded-full border shrink-0 ${
                         isFull
-                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                          : 'bg-sky-50 text-sky-700 border-sky-200'
+                          ? 'bg-status-paidBg text-status-paidText border-status-paidBorder'
+                          : 'bg-terracotta-50 text-terracotta-700 border-terracotta-200'
                       }`}
                     >
                       {isFull ? '已分配 100%' : `剩餘 ${remainingPct.toFixed(2)}%`}
@@ -164,23 +158,22 @@ export default function LandlordSharedMetersPage() {
                   </div>
 
                   {m.description && (
-                    <p className="mt-3 text-sm text-slate-600 leading-relaxed">{m.description}</p>
+                    <p className="mt-3 text-sm text-ink-muted leading-relaxed">{m.description}</p>
                   )}
                 </div>
 
-                {/* 分攤進度條與編輯操作 */}
-                <div className="pt-3 border-t border-slate-100 space-y-3">
+                <div className="pt-3.5 border-t border-line space-y-3">
                   <div>
                     <div className="flex items-center justify-between text-xs mb-1.5">
-                      <span className="text-slate-500 font-medium">已分配分攤比例總和</span>
-                      <span className="font-bold text-slate-900 tabular-nums">
+                      <span className="text-ink-muted font-medium">已分配比例總和</span>
+                      <span className="font-mono font-bold text-ink tabular-nums">
                         {formatPercent(ratio)} / 100.00%
                       </span>
                     </div>
-                    <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                    <div className="w-full h-2.5 rounded-full bg-surface-sub overflow-hidden border border-line/60">
                       <div
                         className={`h-full rounded-full transition-all ${
-                          isFull ? 'bg-emerald-500' : 'bg-indigo-600'
+                          isFull ? 'bg-pine-700' : 'bg-terracotta-500'
                         }`}
                         style={{ width: `${pct}%` }}
                       />
@@ -190,7 +183,7 @@ export default function LandlordSharedMetersPage() {
                     <button
                       type="button"
                       onClick={() => openEditModal(m)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-pine-200 bg-pine-50 text-pine-700 text-xs font-semibold hover:bg-pine-100 transition-colors"
                     >
                       <Pencil className="w-3.5 h-3.5" />
                       編輯名稱與說明
@@ -208,30 +201,30 @@ export default function LandlordSharedMetersPage() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
+          className="fixed inset-0 !mt-0 z-[70] flex items-center justify-center p-4 bg-ink/45 backdrop-blur-[2px]"
           onClick={() => !submitting && setModalOpen(false)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-xl overflow-hidden"
+            className="w-full max-w-md bg-surface rounded-2xl border border-line shadow-panel overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">
+            <div className="px-6 py-4 border-b border-line bg-surface-sub flex items-center justify-between">
+              <h3 className="text-base font-bold text-ink">
                 {editingMeter ? '編輯公用電表' : '新增公用電表'}
               </h3>
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => setModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                className="p-1 rounded-lg text-ink-muted hover:text-ink"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                  公用電表名稱 <span className="text-rose-500">*</span>
+                <label className="block text-sm font-semibold text-ink mb-1.5">
+                  公用電表名稱 <span className="text-status-dangerText">*</span>
                 </label>
                 <input
                   type="text"
@@ -242,13 +235,13 @@ export default function LandlordSharedMetersPage() {
                     if (formError) setFormError('');
                   }}
                   placeholder="例：三樓走廊與洗衣機公電"
-                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="arch-input"
                 />
-                {formError && <p className="mt-1 text-xs text-rose-600">{formError}</p>}
+                {formError && <p className="mt-1 text-xs text-status-dangerText">{formError}</p>}
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                <label className="block text-sm font-semibold text-ink mb-1.5">
                   用途說明（選填）
                 </label>
                 <textarea
@@ -257,7 +250,7 @@ export default function LandlordSharedMetersPage() {
                   value={form.description}
                   onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))}
                   placeholder="例：包含 3F 梯間照明、飲水機及共用洗衣機"
-                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="arch-input"
                 />
               </div>
 
@@ -266,15 +259,11 @@ export default function LandlordSharedMetersPage() {
                   type="button"
                   disabled={submitting}
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50"
+                  className="arch-btn-secondary py-2"
                 >
                   取消
                 </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-60"
-                >
+                <button type="submit" disabled={submitting} className="arch-btn-primary py-2">
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                   {editingMeter ? '儲存變更' : '建立公電表'}
                 </button>

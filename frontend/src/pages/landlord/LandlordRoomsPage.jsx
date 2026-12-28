@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   DoorOpen,
   Plus,
@@ -9,10 +9,13 @@ import {
   AlertCircle,
   Pencil,
   Info,
+  LayoutGrid,
+  Table as TableIcon,
+  Building2,
 } from 'lucide-react';
 import apiClient, { getErrorMessage } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
-import LoadingSpinner from '../../components/common/LoadingSpinner';
+import { CardGridSkeleton, TableSkeleton } from '../../components/common/SkeletonLoader';
 import EmptyState from '../../components/common/EmptyState';
 import StatusBadge from '../../components/common/StatusBadge';
 import { formatCurrency, formatPercent, formatRate } from '../../utils/format';
@@ -22,6 +25,7 @@ export default function LandlordRoomsPage() {
   const [rooms, setRooms] = useState([]);
   const [sharedMeters, setSharedMeters] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'table'
   const [modalOpen, setModalOpen] = useState(false);
   const [editingRoom, setEditingRoom] = useState(null);
   const [submitting, setSubmitting] = useState(false);
@@ -55,6 +59,17 @@ export default function LandlordRoomsPage() {
   useEffect(() => {
     fetchAll();
   }, [fetchAll]);
+
+  // 依物件棟別分組，供建築房態卡片視圖使用
+  const groupedByProperty = useMemo(() => {
+    const map = new Map();
+    for (const r of rooms) {
+      const key = r.property_name || '未命名物件';
+      if (!map.has(key)) map.set(key, []);
+      map.get(key).push(r);
+    }
+    return Array.from(map.entries());
+  }, [rooms]);
 
   const resetForm = () => {
     setEditingRoom(null);
@@ -93,7 +108,6 @@ export default function LandlordRoomsPage() {
     setModalOpen(true);
   };
 
-  // 取得指定公電表「扣除目前正在編輯的房間原佔用比例後」的其他房間累計比例
   const getOtherRoomsRatio = (sharedMeterId) => {
     const meter = sharedMeters.find((m) => m.shared_meter_id === sharedMeterId);
     const total = Number(meter?.total_split_ratio || 0);
@@ -143,7 +157,6 @@ export default function LandlordRoomsPage() {
     }));
   };
 
-  // 即時驗證各公電表綁定比例是否超額（編輯模式自動扣除本房原本佔用比例）
   const getMeterValidation = (row) => {
     const meter = sharedMeters.find((m) => m.shared_meter_id === row.shared_meter_id);
     if (!meter) return { valid: false, message: '請選擇公用電表' };
@@ -202,7 +215,6 @@ export default function LandlordRoomsPage() {
       return;
     }
 
-    // 檢查公電表重複與超額
     const seen = new Set();
     for (const row of form.shared_meters) {
       if (seen.has(row.shared_meter_id)) {
@@ -253,27 +265,50 @@ export default function LandlordRoomsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">房間與公電分攤</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            建立或修改出租物件與房間費率，並綁定各公用電表之分攤權重比例（總和不得超過 100%）
+          <h1 className="font-display text-ink">
+            房間與公電分攤
+          </h1>
+          <p className="text-sm text-ink-muted mt-1">
+            依物件管理出租房源費率與公用電表分攤權重（同一公電表總和不得超過 100%）
           </p>
         </div>
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={fetchAll}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50"
-          >
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {/* 卡片 / 表格視圖切換器 */}
+          <div className="inline-flex p-1 rounded-xl border border-line bg-surface shadow-card">
+            <button
+              type="button"
+              onClick={() => setViewMode('grid')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                viewMode === 'grid'
+                  ? 'bg-pine-700 text-white'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+              房態卡片
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('table')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                viewMode === 'table'
+                  ? 'bg-pine-700 text-white'
+                  : 'text-ink-muted hover:text-ink'
+              }`}
+            >
+              <TableIcon className="w-3.5 h-3.5" />
+              列表檢視
+            </button>
+          </div>
+
+          <button type="button" onClick={fetchAll} className="arch-btn-secondary">
             <RefreshCw className="w-4 h-4" />
             重新整理
           </button>
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 shadow-sm"
-          >
+          <button type="button" onClick={openCreateModal} className="arch-btn-primary">
             <Plus className="w-4 h-4" />
             新增房間
           </button>
@@ -281,7 +316,11 @@ export default function LandlordRoomsPage() {
       </div>
 
       {loading ? (
-        <LoadingSpinner text="載入房間清單中..." />
+        viewMode === 'grid' ? (
+          <CardGridSkeleton count={3} />
+        ) : (
+          <TableSkeleton rows={4} />
+        )
       ) : rooms.length === 0 ? (
         <EmptyState
           icon={DoorOpen}
@@ -290,14 +329,108 @@ export default function LandlordRoomsPage() {
           actionLabel="新增第一間房間"
           onAction={openCreateModal}
         />
+      ) : viewMode === 'grid' ? (
+        /* 視覺化建築房態卡片視圖（依物件棟別分組） */
+        <div className="space-y-6">
+          {groupedByProperty.map(([propertyName, propRooms]) => (
+            <section key={propertyName} className="space-y-3.5">
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-line">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-lg bg-pine-50 text-pine-700 flex items-center justify-center">
+                    <Building2 className="w-4 h-4" />
+                  </div>
+                  <h2 className="text-base font-bold text-ink">{propertyName}</h2>
+                </div>
+                <span className="text-xs font-mono text-ink-muted tabular-nums">
+                  共 {propRooms.length} 間・出租{' '}
+                  {propRooms.filter((r) => r.status === 'OCCUPIED').length} 間
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {propRooms.map((r) => (
+                  <div
+                    key={r.room_id}
+                    className="arch-card-hover p-5 flex flex-col justify-between gap-4"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-12 h-12 rounded-2xl bg-pine-700 text-canvas flex items-center justify-center font-mono font-bold text-base shrink-0 shadow-sm">
+                          {r.room_number}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="font-bold text-ink truncate">
+                            {r.property_name}・{r.room_number} 號房
+                          </p>
+                          <div className="mt-1">
+                            <StatusBadge status={r.status} />
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(r)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-line bg-surface-sub text-pine-700 text-xs font-semibold hover:bg-pine-50 hover:border-pine-200 transition-colors shrink-0"
+                      >
+                        <Pencil className="w-3.5 h-3.5" />
+                        編輯
+                      </button>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 text-xs">
+                      <div className="p-2.5 rounded-xl bg-surface-sub border border-line">
+                        <span className="text-ink-muted block">月租</span>
+                        <span className="font-mono font-bold text-ink tabular-nums mt-0.5 block">
+                          {formatCurrency(r.base_rent)}
+                        </span>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-surface-sub border border-line">
+                        <span className="text-ink-muted block">電價</span>
+                        <span className="font-mono font-bold text-terracotta-600 tabular-nums mt-0.5 block">
+                          {formatRate(r.electricity_rate)} 元
+                        </span>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-surface-sub border border-line">
+                        <span className="text-ink-muted block">固定水費</span>
+                        <span className="font-mono font-bold text-ink tabular-nums mt-0.5 block">
+                          {formatCurrency(r.water_fee)}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="pt-3 border-t border-line">
+                      <p className="text-[11px] font-semibold text-ink-muted mb-1.5">公電分攤綁定</p>
+                      {Array.isArray(r.shared_meters) && r.shared_meters.length > 0 ? (
+                        <div className="flex flex-wrap gap-1.5">
+                          {r.shared_meters.map((sm) => (
+                            <span
+                              key={sm.shared_meter_id}
+                              className="inline-flex items-center px-2.5 py-1 rounded-lg bg-pine-50 text-pine-800 border border-pine-100 text-xs font-medium font-mono tabular-nums"
+                            >
+                              {sm.meter_name}：{formatPercent(sm.split_ratio)}
+                            </span>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="text-xs text-ink-subtle">未綁定公電表</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
       ) : (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-          <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/70 text-xs font-semibold text-slate-600">
-            共 <span className="tabular-nums text-slate-900">{rooms.length}</span> 間房源
+        /* 列表表格檢視 */
+        <div className="arch-card overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-line bg-surface-sub text-xs font-semibold text-ink-muted">
+            共 <span className="font-mono tabular-nums text-ink">{rooms.length}</span> 間房源
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+              <thead className="bg-surface-sub text-ink-muted text-xs uppercase border-b border-line">
                 <tr>
                   <th className="px-5 py-3 font-semibold">物件與房號</th>
                   <th className="px-5 py-3 font-semibold">狀態</th>
@@ -308,23 +441,23 @@ export default function LandlordRoomsPage() {
                   <th className="px-5 py-3 font-semibold text-right">操作</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line">
                 {rooms.map((r) => (
-                  <tr key={r.room_id} className="hover:bg-slate-50/70">
+                  <tr key={r.room_id} className="hover:bg-surface-sub/60 transition-colors">
                     <td className="px-5 py-3.5 whitespace-nowrap">
-                      <p className="font-semibold text-slate-900">{r.property_name}</p>
-                      <p className="text-xs text-slate-500">房號：{r.room_number}</p>
+                      <p className="font-bold text-ink">{r.property_name}</p>
+                      <p className="text-xs text-ink-muted font-mono">房號：{r.room_number}</p>
                     </td>
                     <td className="px-5 py-3.5 whitespace-nowrap">
                       <StatusBadge status={r.status} />
                     </td>
-                    <td className="px-5 py-3.5 text-right font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                    <td className="px-5 py-3.5 text-right font-mono font-bold text-ink tabular-nums whitespace-nowrap">
                       {formatCurrency(r.base_rent)}
                     </td>
-                    <td className="px-5 py-3.5 text-right text-slate-700 tabular-nums whitespace-nowrap">
+                    <td className="px-5 py-3.5 text-right font-mono text-ink-muted tabular-nums whitespace-nowrap">
                       {formatCurrency(r.water_fee)}
                     </td>
-                    <td className="px-5 py-3.5 text-right text-slate-700 tabular-nums whitespace-nowrap">
+                    <td className="px-5 py-3.5 text-right font-mono text-ink tabular-nums whitespace-nowrap">
                       {formatRate(r.electricity_rate)} 元/度
                     </td>
                     <td className="px-5 py-3.5">
@@ -333,21 +466,21 @@ export default function LandlordRoomsPage() {
                           {r.shared_meters.map((sm) => (
                             <span
                               key={sm.shared_meter_id}
-                              className="inline-flex items-center px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 text-xs font-medium tabular-nums"
+                              className="inline-flex items-center px-2 py-0.5 rounded-md bg-pine-50 text-pine-800 border border-pine-100 text-xs font-mono tabular-nums"
                             >
                               {sm.meter_name}：{formatPercent(sm.split_ratio)}
                             </span>
                           ))}
                         </div>
                       ) : (
-                        <span className="text-xs text-slate-400">未綁定公電</span>
+                        <span className="text-xs text-ink-subtle">未綁定公電</span>
                       )}
                     </td>
                     <td className="px-5 py-3.5 text-right whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => openEditModal(r)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-pine-200 bg-pine-50 text-pine-700 text-xs font-semibold hover:bg-pine-100 transition-colors"
                       >
                         <Pencil className="w-3.5 h-3.5" />
                         編輯
@@ -366,15 +499,15 @@ export default function LandlordRoomsPage() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
+          className="fixed inset-0 !mt-0 z-[70] flex items-center justify-center p-4 bg-ink/45 backdrop-blur-[2px]"
           onClick={() => !submitting && setModalOpen(false)}
         >
           <div
-            className="w-full max-w-xl bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+            className="w-full max-w-xl bg-surface rounded-2xl border border-line shadow-panel overflow-hidden max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">
+            <div className="px-6 py-4 border-b border-line bg-surface-sub flex items-center justify-between">
+              <h3 className="text-base font-bold text-ink">
                 {editingRoom
                   ? `編輯房間 — ${editingRoom.property_name} ${editingRoom.room_number}`
                   : '新增房間與公電分攤'}
@@ -383,7 +516,7 @@ export default function LandlordRoomsPage() {
                 type="button"
                 disabled={submitting}
                 onClick={() => setModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                className="p-1 rounded-lg text-ink-muted hover:text-ink"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -391,8 +524,8 @@ export default function LandlordRoomsPage() {
 
             <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-5">
               {editingRoom && (
-                <div className="p-3 rounded-xl bg-sky-50 border border-sky-200 flex items-start gap-2.5 text-xs text-sky-900">
-                  <Info className="w-4 h-4 text-sky-600 shrink-0 mt-0.5" />
+                <div className="p-3.5 rounded-xl bg-status-infoBg border border-status-infoBorder flex items-start gap-2.5 text-xs text-status-infoText">
+                  <Info className="w-4 h-4 shrink-0 mt-0.5" />
                   <span>
                     修改租金、固定水費、電費單價與公電分攤比例，僅套用於之後新結算的帳單，不影響過去已產出的歷史帳單。
                   </span>
@@ -401,8 +534,8 @@ export default function LandlordRoomsPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                    物件／棟別名稱 <span className="text-rose-500">*</span>
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
+                    物件／棟別名稱 <span className="text-status-dangerText">*</span>
                   </label>
                   <input
                     type="text"
@@ -410,13 +543,13 @@ export default function LandlordRoomsPage() {
                     required
                     value={form.property_name}
                     onChange={(e) => setForm((p) => ({ ...p, property_name: e.target.value }))}
-                    placeholder="例：陽光大廈"
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    placeholder="例：陽光學苑"
+                    className="arch-input"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                    房號 <span className="text-rose-500">*</span>
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
+                    房號 <span className="text-status-dangerText">*</span>
                   </label>
                   <input
                     type="text"
@@ -425,15 +558,15 @@ export default function LandlordRoomsPage() {
                     value={form.room_number}
                     onChange={(e) => setForm((p) => ({ ...p, room_number: e.target.value }))}
                     placeholder="例：301"
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="arch-input font-mono"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                    每月基本租金 (元) <span className="text-rose-500">*</span>
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
+                    每月基本租金 (元) <span className="text-status-dangerText">*</span>
                   </label>
                   <input
                     type="number"
@@ -443,12 +576,12 @@ export default function LandlordRoomsPage() {
                     value={form.base_rent}
                     onChange={(e) => setForm((p) => ({ ...p, base_rent: e.target.value }))}
                     placeholder="8000"
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="arch-input font-mono tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                    每度電價 (1~15 元) <span className="text-rose-500">*</span>
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
+                    每度電價 (1~15 元) <span className="text-status-dangerText">*</span>
                   </label>
                   <input
                     type="number"
@@ -459,11 +592,11 @@ export default function LandlordRoomsPage() {
                     value={form.electricity_rate}
                     onChange={(e) => setForm((p) => ({ ...p, electricity_rate: e.target.value }))}
                     placeholder="5.00"
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="arch-input font-mono tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
                     每月固定水費 (元)
                   </label>
                   <input
@@ -473,29 +606,24 @@ export default function LandlordRoomsPage() {
                     value={form.water_fee}
                     onChange={(e) => setForm((p) => ({ ...p, water_fee: e.target.value }))}
                     placeholder="100"
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="arch-input font-mono tabular-nums"
                   />
                 </div>
               </div>
 
-              {/* 房間狀態設定（僅編輯模式顯示；出租中鎖定由合約管理） */}
               {editingRoom && (
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                    房間狀態
-                  </label>
+                  <label className="block text-sm font-semibold text-ink mb-1.5">房間狀態</label>
                   {editingRoom.status === 'OCCUPIED' ? (
-                    <div className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
-                      <div className="flex items-center gap-2">
-                        <StatusBadge status="OCCUPIED" />
-                        <span>出租中狀態由有效合約控管，若需轉為空房請至「租賃合約管理」提前解約。</span>
-                      </div>
+                    <div className="flex items-center gap-2.5 rounded-xl border border-line bg-surface-sub px-3.5 py-2.5 text-xs text-ink-muted">
+                      <StatusBadge status="OCCUPIED" />
+                      <span>出租中狀態由有效合約控管，若需轉為空房請至「租賃合約管理」提前解約。</span>
                     </div>
                   ) : (
                     <select
                       value={form.status}
                       onChange={(e) => setForm((p) => ({ ...p, status: e.target.value }))}
-                      className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="arch-input"
                     >
                       <option value="VACANT">空房可出租</option>
                       <option value="MAINTENANCE">維修整備中</option>
@@ -505,31 +633,31 @@ export default function LandlordRoomsPage() {
               )}
 
               {/* 公用電表綁定區 */}
-              <div className="pt-2 border-t border-slate-200 space-y-3">
-                <div className="flex items-center justify-between">
+              <div className="pt-3 border-t border-line space-y-3">
+                <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h4 className="text-sm font-semibold text-slate-900">綁定公用電表與分攤比例</h4>
-                    <p className="text-xs text-slate-500">
-                      輸入小數比例（例：0.25 代表 25%），同一公電表所有房間總和不可超過 1.0000
+                    <h4 className="text-sm font-bold text-ink">綁定公用電表與分攤比例</h4>
+                    <p className="text-xs text-ink-muted">
+                      輸入小數比例（例：0.25 代表 25%），同一公電表總和不可超過 1.0000
                     </p>
                   </div>
                   <button
                     type="button"
                     disabled={sharedMeters.length === 0}
                     onClick={addSharedMeterRow}
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 text-xs font-semibold hover:bg-indigo-100 disabled:opacity-40"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-pine-50 text-pine-700 border border-pine-200 text-xs font-semibold hover:bg-pine-100 disabled:opacity-40 shrink-0"
                   >
                     <Plus className="w-3.5 h-3.5" />
-                    新增公電綁定
+                    新增綁定
                   </button>
                 </div>
 
                 {sharedMeters.length === 0 ? (
-                  <p className="text-xs text-slate-400 bg-slate-50 border border-slate-200 rounded-lg p-3">
+                  <p className="text-xs text-ink-muted bg-surface-sub border border-line rounded-xl p-3">
                     目前尚未建立任何公用電表，如需分攤公電請先至「公用電表管理」新增。
                   </p>
                 ) : form.shared_meters.length === 0 ? (
-                  <p className="text-xs text-slate-400 bg-slate-50 border border-slate-200 rounded-lg p-3">
+                  <p className="text-xs text-ink-muted bg-surface-sub border border-line rounded-xl p-3">
                     未綁定公電（此房間月結時僅計收獨立電費）。
                   </p>
                 ) : (
@@ -541,13 +669,13 @@ export default function LandlordRoomsPage() {
                           key={idx}
                           className={`p-3.5 rounded-xl border ${
                             check.valid
-                              ? 'border-slate-200 bg-slate-50/60'
-                              : 'border-rose-300 bg-rose-50/50'
+                              ? 'border-line bg-surface-sub'
+                              : 'border-status-dangerBorder bg-status-dangerBg/50'
                           }`}
                         >
                           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                             <div className="sm:col-span-7">
-                              <label className="block text-xs font-medium text-slate-600 mb-1">
+                              <label className="block text-xs font-semibold text-ink-muted mb-1">
                                 公用電表
                               </label>
                               <select
@@ -555,7 +683,7 @@ export default function LandlordRoomsPage() {
                                 onChange={(e) =>
                                   updateSharedMeterRow(idx, 'shared_meter_id', e.target.value)
                                 }
-                                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                className="arch-input py-2"
                               >
                                 {sharedMeters.map((sm) => {
                                   const otherUsed = getOtherRoomsRatio(sm.shared_meter_id);
@@ -569,7 +697,7 @@ export default function LandlordRoomsPage() {
                               </select>
                             </div>
                             <div className="sm:col-span-4">
-                              <label className="block text-xs font-medium text-slate-600 mb-1">
+                              <label className="block text-xs font-semibold text-ink-muted mb-1">
                                 分攤比例 (0~1)
                               </label>
                               <input
@@ -582,14 +710,14 @@ export default function LandlordRoomsPage() {
                                   updateSharedMeterRow(idx, 'split_ratio', e.target.value)
                                 }
                                 placeholder="0.25"
-                                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                className="arch-input py-2 font-mono tabular-nums"
                               />
                             </div>
                             <div className="sm:col-span-1 flex justify-end">
                               <button
                                 type="button"
                                 onClick={() => removeSharedMeterRow(idx)}
-                                className="p-2 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50"
+                                className="p-2 rounded-lg text-ink-subtle hover:text-status-dangerText hover:bg-status-dangerBg"
                                 aria-label="移除綁定"
                               >
                                 <Trash2 className="w-4 h-4" />
@@ -597,18 +725,18 @@ export default function LandlordRoomsPage() {
                             </div>
                           </div>
 
-                          <div className="mt-2 flex items-center justify-between text-xs tabular-nums">
+                          <div className="mt-2 flex items-center justify-between text-xs font-mono tabular-nums">
                             {check.valid ? (
-                              <span className="text-slate-500">
+                              <span className="text-ink-muted">
                                 {editingRoom ? '其他房間 ' : '既有 '}
                                 {formatPercent(check.existing)} ＋ 本房{' '}
                                 {formatPercent(Number(row.split_ratio))} ＝{' '}
-                                <strong className="text-emerald-700">
+                                <strong className="text-status-paidText">
                                   {formatPercent(check.newTotal)}
                                 </strong>
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 text-rose-600 font-medium">
+                              <span className="inline-flex items-center gap-1 text-status-dangerText font-semibold">
                                 <AlertCircle className="w-3.5 h-3.5" />
                                 {check.message}
                               </span>
@@ -621,19 +749,19 @@ export default function LandlordRoomsPage() {
                 )}
               </div>
 
-              <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2.5">
+              <div className="pt-4 border-t border-line flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   disabled={submitting}
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50"
+                  className="arch-btn-secondary py-2"
                 >
                   取消
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || hasSharedMeterError}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-50"
+                  className="arch-btn-primary py-2"
                 >
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                   {editingRoom ? '儲存變更' : '建立房間'}

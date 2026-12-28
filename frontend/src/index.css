@@ -2,17 +2,159 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --font-display: "Zen Maru Gothic", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --font-sans: "Zen Maru Gothic", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, "Courier New", monospace;
+  --font-size-base: 16px;
+  --heading-scale: 1.1;
+  --heading-weight: 600;
+  --body-weight: 500;
+  --body-tracking: 0.04em;
+  --body-leading: 1.65;
+  --card-radius: 18px;
+}
+
 @layer base {
+  html {
+    font-size: var(--font-size-base);
+    font-family: var(--font-sans);
+  }
+
   body {
     margin: 0;
-    @apply bg-slate-50 text-slate-800 antialiased;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
-      'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+    @apply bg-canvas text-ink antialiased;
+    font-family: var(--font-sans);
+    font-weight: var(--body-weight);
+    letter-spacing: var(--body-tracking);
+    line-height: var(--body-leading);
+  }
+
+  /* 自訂柔和暖灰捲軸 */
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #d4cbc0;
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #b9ae9f;
+  }
+}
+
+@layer components {
+  .arch-card {
+    @apply bg-surface border border-line;
+    border-radius: var(--card-radius);
+  }
+
+  .arch-card-hover {
+    @apply bg-surface border border-line hover:border-pine-400 transition-colors duration-150;
+    border-radius: var(--card-radius);
+  }
+
+  .arch-input {
+    @apply w-full rounded-xl border border-line-strong bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:ring-2 focus:ring-pine-600/20 focus:border-pine-700 transition-colors;
+  }
+
+  .arch-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-pine-700 hover:bg-pine-800 text-white text-sm font-semibold transition-colors disabled:opacity-50 disabled:cursor-not-allowed;
+  }
+
+  .arch-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl border border-line-strong bg-surface text-ink text-sm font-medium hover:bg-surface-sub transition-colors disabled:opacity-50;
   }
 }
 
 @layer utilities {
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/* 全站統一字體與排版規格 */
+body {
+  font-family: var(--font-sans) !important;
+  font-weight: var(--body-weight);
+  letter-spacing: var(--body-tracking);
+  line-height: var(--body-leading);
+}
+
+button,
+input,
+select,
+textarea,
+p,
+td,
+th,
+label {
+  font-family: inherit;
+  letter-spacing: var(--body-tracking);
+}
+
+h1 {
+  font-family: var(--font-display) !important;
+  font-weight: var(--heading-weight) !important;
+  font-size: calc(1.75rem * var(--heading-scale)) !important;
+  line-height: 1.25 !important;
+}
+
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display) !important;
+  font-weight: var(--heading-weight) !important;
+}
+
+.font-mono {
+  font-family: var(--font-mono) !important;
+}
+
+/* 電子對帳單專用列印樣式 */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #1f2421 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.printing-statement * {
+    visibility: hidden;
+  }
+
+  body.printing-statement .printable-statement,
+  body.printing-statement .printable-statement * {
+    visibility: visible;
+  }
+
+  body.printing-statement .printable-statement {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .no-print {
+    display: none !important;
   }
 }

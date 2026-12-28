@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { FileSignature, Plus, X, Loader2, RefreshCw, Ban } from 'lucide-react';
 import apiClient, { getErrorMessage } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
-import LoadingSpinner from '../../components/common/LoadingSpinner';
+import { TableSkeleton } from '../../components/common/SkeletonLoader';
 import EmptyState from '../../components/common/EmptyState';
 import StatusBadge from '../../components/common/StatusBadge';
 import ConfirmModal from '../../components/common/ConfirmModal';
@@ -153,27 +153,21 @@ export default function LandlordContractsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">租賃合約管理</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            為空房綁定房客並記錄起租期初電表度數；解約後房間將自動恢復為空房
+          <h1 className="font-display text-ink">
+            租賃合約管理
+          </h1>
+          <p className="text-sm text-ink-muted mt-1">
+            為空房綁定房客並寫入起租期初電表度數；解約後房間將自動還原為空房
           </p>
         </div>
         <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={fetchAll}
-            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50"
-          >
+          <button type="button" onClick={fetchAll} className="arch-btn-secondary">
             <RefreshCw className="w-4 h-4" />
             重新整理
           </button>
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 shadow-sm"
-          >
+          <button type="button" onClick={openCreateModal} className="arch-btn-primary">
             <Plus className="w-4 h-4" />
             建立租賃合約
           </button>
@@ -201,10 +195,10 @@ export default function LandlordContractsPage() {
             key={tab.value}
             type="button"
             onClick={() => setStatusFilter(tab.value)}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
               statusFilter === tab.value
-                ? 'bg-indigo-600 text-white border-indigo-600'
-                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                ? 'bg-pine-700 text-white border-pine-700 shadow-sm'
+                : 'bg-surface text-ink-muted border-line hover:bg-surface-sub hover:text-ink'
             }`}
           >
             {tab.label}
@@ -213,7 +207,7 @@ export default function LandlordContractsPage() {
       </div>
 
       {loading ? (
-        <LoadingSpinner text="載入租約清單中..." />
+        <TableSkeleton rows={4} />
       ) : filteredContracts.length === 0 ? (
         <EmptyState
           icon={FileSignature}
@@ -223,10 +217,10 @@ export default function LandlordContractsPage() {
           onAction={openCreateModal}
         />
       ) : (
-        <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="arch-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+              <thead className="bg-surface-sub text-ink-muted text-xs uppercase border-b border-line">
                 <tr>
                   <th className="px-5 py-3 font-semibold">房間</th>
                   <th className="px-5 py-3 font-semibold">承租房客</th>
@@ -237,27 +231,27 @@ export default function LandlordContractsPage() {
                   <th className="px-5 py-3 font-semibold text-right">操作</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line">
                 {filteredContracts.map((c) => (
-                  <tr key={c.contract_id} className="hover:bg-slate-50/70">
+                  <tr key={c.contract_id} className="hover:bg-surface-sub/60 transition-colors">
                     <td className="px-5 py-3.5 whitespace-nowrap">
-                      <p className="font-semibold text-slate-900">{c.property_name}</p>
-                      <p className="text-xs text-slate-500">房號：{c.room_number}</p>
+                      <p className="font-bold text-ink">{c.property_name}</p>
+                      <p className="text-xs text-ink-muted font-mono">房號：{c.room_number}</p>
                     </td>
                     <td className="px-5 py-3.5 whitespace-nowrap">
-                      <p className="font-medium text-slate-900">{c.tenant_name}</p>
-                      <p className="text-xs text-slate-500">{c.tenant_email}</p>
+                      <p className="font-semibold text-ink">{c.tenant_name}</p>
+                      <p className="text-xs text-ink-muted">{c.tenant_email}</p>
                     </td>
-                    <td className="px-5 py-3.5 text-xs text-slate-700 tabular-nums whitespace-nowrap">
+                    <td className="px-5 py-3.5 text-xs text-ink font-mono tabular-nums whitespace-nowrap">
                       {formatDate(c.start_date)} ～ {formatDate(c.end_date)}
                     </td>
-                    <td className="px-5 py-3.5 text-right tabular-nums whitespace-nowrap">
-                      <p className="font-semibold text-slate-900">{formatCurrency(c.base_rent)}</p>
-                      <p className="text-xs text-slate-500">
+                    <td className="px-5 py-3.5 text-right font-mono tabular-nums whitespace-nowrap">
+                      <p className="font-bold text-ink">{formatCurrency(c.base_rent)}</p>
+                      <p className="text-xs text-ink-muted">
                         {formatRate(c.electricity_rate)} 元/度・水 {formatCurrency(c.water_fee)}
                       </p>
                     </td>
-                    <td className="px-5 py-3.5 text-right font-medium text-slate-700 tabular-nums whitespace-nowrap">
+                    <td className="px-5 py-3.5 text-right font-mono font-semibold text-ink-muted tabular-nums whitespace-nowrap">
                       {formatCurrency(c.deposit_amount)}
                     </td>
                     <td className="px-5 py-3.5 whitespace-nowrap">
@@ -268,13 +262,13 @@ export default function LandlordContractsPage() {
                         <button
                           type="button"
                           onClick={() => setTerminateTarget(c)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-status-dangerBorder bg-status-dangerBg text-status-dangerText text-xs font-semibold hover:opacity-85 transition-opacity"
                         >
                           <Ban className="w-3.5 h-3.5" />
                           提前解約
                         </button>
                       ) : (
-                        <span className="text-xs text-slate-400">—</span>
+                        <span className="text-xs text-ink-subtle">—</span>
                       )}
                     </td>
                   </tr>
@@ -285,25 +279,25 @@ export default function LandlordContractsPage() {
         </div>
       )}
 
-      {/* 建立租約 Modal (FR-04) */}
+      {/* 建立租約 Modal */}
       {modalOpen && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
+          className="fixed inset-0 !mt-0 z-[70] flex items-center justify-center p-4 bg-ink/45 backdrop-blur-[2px]"
           onClick={() => !submitting && setModalOpen(false)}
         >
           <div
-            className="w-full max-w-lg bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col"
+            className="w-full max-w-lg bg-surface rounded-2xl border border-line shadow-panel overflow-hidden max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">建立租賃合約</h3>
+            <div className="px-6 py-4 border-b border-line bg-surface-sub flex items-center justify-between">
+              <h3 className="text-base font-bold text-ink">建立租賃合約</h3>
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => setModalOpen(false)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                className="p-1 rounded-lg text-ink-muted hover:text-ink"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -311,18 +305,18 @@ export default function LandlordContractsPage() {
 
             <form onSubmit={handleCreate} className="p-6 overflow-y-auto space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                  選擇出租空房 <span className="text-rose-500">*</span>
+                <label className="block text-sm font-semibold text-ink mb-1.5">
+                  選擇出租空房 <span className="text-status-dangerText">*</span>
                 </label>
                 {vacantRooms.length === 0 ? (
-                  <p className="text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg p-3">
+                  <p className="text-xs text-status-warnText bg-status-warnBg border border-status-warnBorder rounded-xl p-3">
                     目前沒有空房可供簽約，請先至「房間與公電分攤」新增房間或先解除舊租約。
                   </p>
                 ) : (
                   <select
                     value={form.room_id}
                     onChange={(e) => handleRoomChange(e.target.value)}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="arch-input"
                   >
                     {vacantRooms.map((r) => (
                       <option key={r.room_id} value={r.room_id}>
@@ -333,24 +327,23 @@ export default function LandlordContractsPage() {
                 )}
               </div>
 
-              {/* 唯讀預覽所選房間之月租、電價與水費（對齊後端 Rooms 表規格） */}
               {selectedRoom && (
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-3 gap-3 text-xs">
+                <div className="p-3.5 rounded-xl bg-surface-sub border border-line grid grid-cols-3 gap-3 text-xs">
                   <div>
-                    <span className="text-slate-500 block">房間月租</span>
-                    <span className="font-bold text-slate-900 tabular-nums text-sm">
+                    <span className="text-ink-muted block">房間月租</span>
+                    <span className="font-mono font-bold text-ink tabular-nums text-sm">
                       {formatCurrency(selectedRoom.base_rent)}
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">獨立電費單價</span>
-                    <span className="font-bold text-slate-900 tabular-nums text-sm">
+                    <span className="text-ink-muted block">獨立電費單價</span>
+                    <span className="font-mono font-bold text-terracotta-600 tabular-nums text-sm">
                       {formatRate(selectedRoom.electricity_rate)} 元/度
                     </span>
                   </div>
                   <div>
-                    <span className="text-slate-500 block">固定水費</span>
-                    <span className="font-bold text-slate-900 tabular-nums text-sm">
+                    <span className="text-ink-muted block">固定水費</span>
+                    <span className="font-mono font-bold text-ink tabular-nums text-sm">
                       {formatCurrency(selectedRoom.water_fee)}
                     </span>
                   </div>
@@ -358,8 +351,8 @@ export default function LandlordContractsPage() {
               )}
 
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                  房客電子信箱 (須已註冊且啟用中) <span className="text-rose-500">*</span>
+                <label className="block text-sm font-semibold text-ink mb-1.5">
+                  房客電子信箱 (須已註冊且啟用中) <span className="text-status-dangerText">*</span>
                 </label>
                 <input
                   type="email"
@@ -367,54 +360,52 @@ export default function LandlordContractsPage() {
                   value={form.tenant_email}
                   onChange={(e) => setForm((p) => ({ ...p, tenant_email: e.target.value }))}
                   placeholder="tenant@example.com"
-                  className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="arch-input"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                    起租日期 <span className="text-rose-500">*</span>
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
+                    起租日期 <span className="text-status-dangerText">*</span>
                   </label>
                   <input
                     type="date"
                     required
                     value={form.start_date}
                     onChange={(e) => setForm((p) => ({ ...p, start_date: e.target.value }))}
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="arch-input font-mono tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                    到期日期 <span className="text-rose-500">*</span>
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
+                    到期日期 <span className="text-status-dangerText">*</span>
                   </label>
                   <input
                     type="date"
                     required
                     value={form.end_date}
                     onChange={(e) => setForm((p) => ({ ...p, end_date: e.target.value }))}
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="arch-input font-mono tabular-nums"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                    押金金額 (元)
-                  </label>
+                  <label className="block text-sm font-semibold text-ink mb-1.5">押金金額 (元)</label>
                   <input
                     type="number"
                     min="0"
                     step="1"
                     value={form.deposit_amount}
                     onChange={(e) => setForm((p) => ({ ...p, deposit_amount: e.target.value }))}
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="arch-input font-mono tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-1.5">
-                    起租期初電表度數 (度) <span className="text-rose-500">*</span>
+                  <label className="block text-sm font-semibold text-ink mb-1.5">
+                    起租期初電表度數 (度) <span className="text-status-dangerText">*</span>
                   </label>
                   <input
                     type="number"
@@ -426,24 +417,24 @@ export default function LandlordContractsPage() {
                       setForm((p) => ({ ...p, initial_meter_reading: e.target.value }))
                     }
                     placeholder="例：1250.5"
-                    className="w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    className="arch-input font-mono tabular-nums"
                   />
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-200 flex items-center justify-end gap-2.5">
+              <div className="pt-4 border-t border-line flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   disabled={submitting}
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50"
+                  className="arch-btn-secondary py-2"
                 >
                   取消
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || vacantRooms.length === 0}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-medium hover:bg-indigo-700 disabled:opacity-50"
+                  className="arch-btn-primary py-2"
                 >
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                   確認簽約並寫入期初度數
@@ -454,7 +445,6 @@ export default function LandlordContractsPage() {
         </div>
       )}
 
-      {/* 解約二次確認 */}
       <ConfirmModal
         isOpen={Boolean(terminateTarget)}
         variant="danger"

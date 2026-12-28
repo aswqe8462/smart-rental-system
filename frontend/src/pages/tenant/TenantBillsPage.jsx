@@ -10,16 +10,12 @@ import {
 } from 'lucide-react';
 import apiClient, { getErrorMessage } from '../../api/client';
 import { useToast } from '../../context/ToastContext';
-import LoadingSpinner from '../../components/common/LoadingSpinner';
+import { TableSkeleton } from '../../components/common/SkeletonLoader';
 import EmptyState from '../../components/common/EmptyState';
 import StatusBadge from '../../components/common/StatusBadge';
 import BillDetailModal from '../../components/common/BillDetailModal';
 import ImageLightbox from '../../components/common/ImageLightbox';
-import {
-  formatCurrency,
-  formatDate,
-  formatKwh,
-} from '../../utils/format';
+import { formatCurrency, formatDate, formatKwh } from '../../utils/format';
 import { LAST_FIVE_REGEX } from '../../utils/validators';
 
 function getLocalDateTimeInputValue() {
@@ -37,7 +33,6 @@ export default function TenantBillsPage() {
   const [detailBill, setDetailBill] = useState(null);
   const [lightbox, setLightbox] = useState(null);
 
-  // 回報繳費 Modal (FR-08)
   const [payBill, setPayBill] = useState(null);
   const [accountLastFive, setAccountLastFive] = useState('');
   const [paidAtLocal, setPaidAtLocal] = useState(getLocalDateTimeInputValue());
@@ -99,29 +94,33 @@ export default function TenantBillsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">我的帳單與繳費回報</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            檢視歷期租金、獨立電費與公電分攤透明明細，完成轉帳後可線上回報銀行帳號後五碼
+          <h1 className="font-display text-ink">
+            我的帳單與繳費回報
+          </h1>
+          <p className="text-sm text-ink-muted mt-1">
+            檢視歷期透明電費明細與正式電子收據，轉帳後線上回報帳號後五碼即可對帳
           </p>
         </div>
         <button
           type="button"
           onClick={fetchBills}
-          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50 self-start sm:self-auto"
+          className="arch-btn-secondary self-start sm:self-auto"
         >
           <RefreshCw className="w-4 h-4" />
           重新整理
         </button>
       </div>
 
-      {/* 逾期與退回醒目提醒 */}
+      {/* 逾期與退回提醒 */}
       {overdueCount > 0 && (
-        <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 flex items-center gap-3 text-sm text-rose-900">
-          <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0" />
+        <div className="p-4 rounded-2xl bg-status-dangerBg border border-status-dangerBorder flex items-center gap-3 text-sm text-ink">
+          <AlertTriangle className="w-5 h-5 text-status-dangerText shrink-0" />
           <span>
-            您目前有 <strong className="tabular-nums">{overdueCount}</strong> 筆逾期未繳帳單，請儘速轉帳並點擊「回報已轉帳」。
+            您目前有{' '}
+            <strong className="font-mono text-status-dangerText">{overdueCount}</strong>{' '}
+            筆逾期未繳帳單，請儘速轉帳並點擊「回報已轉帳」。
           </span>
         </div>
       )}
@@ -129,14 +128,12 @@ export default function TenantBillsPage() {
       {rejectedBills.map((rb) => (
         <div
           key={`rej-${rb.bill_id}`}
-          className="p-4 rounded-xl bg-amber-50 border border-amber-200 flex items-start gap-3 text-sm text-amber-950"
+          className="p-4 rounded-2xl bg-status-warnBg border border-status-warnBorder flex items-start gap-3 text-sm text-ink"
         >
-          <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+          <AlertTriangle className="w-5 h-5 text-status-warnText shrink-0 mt-0.5" />
           <div>
-            <p className="font-bold">
-              {rb.billing_month} 帳單被房東退回繳費回報
-            </p>
-            <p className="text-amber-800 mt-0.5">退回原因：{rb.reject_reason}</p>
+            <p className="font-bold">{rb.billing_month} 帳單被房東退回繳費回報</p>
+            <p className="text-ink-muted mt-0.5">退回原因：{rb.reject_reason}</p>
           </div>
         </div>
       ))}
@@ -159,10 +156,10 @@ export default function TenantBillsPage() {
                 setStatusFilter(tab.value);
               }
             }}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
+            className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${
               statusFilter === tab.value
-                ? 'bg-indigo-600 text-white border-indigo-600'
-                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+                ? 'bg-pine-700 text-white border-pine-700 shadow-sm'
+                : 'bg-surface text-ink-muted border-line hover:bg-surface-sub hover:text-ink'
             }`}
           >
             {tab.label}
@@ -171,7 +168,7 @@ export default function TenantBillsPage() {
       </div>
 
       {loading ? (
-        <LoadingSpinner text="載入我的帳單中..." />
+        <TableSkeleton rows={4} />
       ) : bills.length === 0 ? (
         <EmptyState
           icon={Receipt}
@@ -180,11 +177,11 @@ export default function TenantBillsPage() {
         />
       ) : (
         <div className="space-y-4">
-          {/* 桌機版表格 + 手機版卡片化呈現 */}
-          <div className="hidden md:block bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          {/* 桌機版表格 */}
+          <div className="hidden md:block arch-card overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-sm text-left">
-                <thead className="bg-slate-50 text-slate-500 text-xs uppercase border-b border-slate-200">
+                <thead className="bg-surface-sub text-ink-muted text-xs uppercase border-b border-line">
                   <tr>
                     <th className="px-5 py-3 font-semibold">計費月份 / 房間</th>
                     <th className="px-5 py-3 font-semibold text-right">租金＋水費</th>
@@ -195,50 +192,57 @@ export default function TenantBillsPage() {
                     <th className="px-5 py-3 font-semibold text-right">操作</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-line">
                   {bills.map((b) => {
                     const canPay = b.status === 'UNPAID' || b.status === 'OVERDUE';
                     return (
                       <tr
                         key={b.bill_id}
-                        className={`hover:bg-slate-50/70 ${
-                          b.status === 'OVERDUE' ? 'bg-rose-50/20' : ''
+                        className={`hover:bg-surface-sub/60 transition-colors ${
+                          b.status === 'OVERDUE' ? 'bg-status-dangerBg/25' : ''
                         }`}
                       >
                         <td className="px-5 py-3.5 whitespace-nowrap">
-                          <p className="font-bold text-slate-900 tabular-nums">{b.billing_month}</p>
-                          <p className="text-xs text-slate-500">
+                          <p className="font-mono font-bold text-ink tabular-nums">
+                            {b.billing_month}
+                          </p>
+                          <p className="text-xs text-ink-muted">
                             {b.property_name} {b.room_number}
                           </p>
                         </td>
-                        <td className="px-5 py-3.5 text-right tabular-nums text-slate-700 whitespace-nowrap">
+                        <td className="px-5 py-3.5 text-right font-mono tabular-nums text-ink-muted whitespace-nowrap">
                           {formatCurrency(Number(b.rent_amount) + Number(b.water_amount))}
                         </td>
-                        <td className="px-5 py-3.5 text-right tabular-nums whitespace-nowrap">
-                          <p className="font-medium text-slate-800">{formatCurrency(b.ind_elec_amount)}</p>
-                          <p className="text-xs text-slate-400">
+                        <td className="px-5 py-3.5 text-right font-mono tabular-nums whitespace-nowrap">
+                          <p className="font-semibold text-ink">
+                            {formatCurrency(b.ind_elec_amount)}
+                          </p>
+                          <p className="text-xs text-ink-subtle">
                             {b.ind_kwh !== null ? `${formatKwh(b.ind_kwh)} 度` : '-'}
                           </p>
                         </td>
-                        <td className="px-5 py-3.5 text-right tabular-nums text-slate-700 whitespace-nowrap">
+                        <td className="px-5 py-3.5 text-right font-mono tabular-nums text-ink-muted whitespace-nowrap">
                           {formatCurrency(b.shared_elec_amount)}
                         </td>
-                        <td className="px-5 py-3.5 text-right font-extrabold text-slate-900 tabular-nums whitespace-nowrap">
+                        <td className="px-5 py-3.5 text-right font-mono font-extrabold text-ink tabular-nums whitespace-nowrap">
                           {formatCurrency(b.total_amount)}
                         </td>
                         <td className="px-5 py-3.5 whitespace-nowrap">
                           <div className="flex flex-col items-start gap-1">
                             <StatusBadge status={b.status} />
-                            <span className="text-xs text-slate-500 tabular-nums">
+                            <span className="text-xs text-ink-muted font-mono tabular-nums">
                               截止：{formatDate(b.due_date)}
                             </span>
                             {b.account_last_five && (
-                              <span className="text-xs text-amber-700 font-semibold tabular-nums">
+                              <span className="text-xs text-status-warnText font-mono font-semibold tabular-nums">
                                 後五碼：{b.account_last_five}
                               </span>
                             )}
                             {b.reject_reason && b.status !== 'PAID' && (
-                              <span className="text-xs text-rose-600 max-w-[200px] truncate" title={b.reject_reason}>
+                              <span
+                                className="text-xs text-status-dangerText max-w-[200px] truncate"
+                                title={b.reject_reason}
+                              >
                                 退回：{b.reject_reason}
                               </span>
                             )}
@@ -249,16 +253,16 @@ export default function TenantBillsPage() {
                             <button
                               type="button"
                               onClick={() => setDetailBill(b)}
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-medium hover:bg-slate-50"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-line bg-surface text-ink text-xs font-semibold hover:bg-surface-sub"
                             >
                               <Eye className="w-3.5 h-3.5" />
-                              明細
+                              對帳單
                             </button>
                             {canPay && (
                               <button
                                 type="button"
                                 onClick={() => openPayModal(b)}
-                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold hover:bg-indigo-700 shadow-sm"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-pine-700 text-white text-xs font-semibold hover:bg-pine-800 shadow-sm"
                               >
                                 <CreditCard className="w-3.5 h-3.5" />
                                 回報已轉帳
@@ -274,23 +278,23 @@ export default function TenantBillsPage() {
             </div>
           </div>
 
-          {/* 手機版卡片化清單 (375px 無水平溢出) */}
+          {/* 手機版卡片化清單 */}
           <div className="md:hidden space-y-3">
             {bills.map((b) => {
               const canPay = b.status === 'UNPAID' || b.status === 'OVERDUE';
               return (
                 <div
                   key={`card-${b.bill_id}`}
-                  className={`bg-white rounded-xl border p-4 shadow-sm space-y-3 ${
-                    b.status === 'OVERDUE' ? 'border-rose-300' : 'border-slate-200'
+                  className={`arch-card p-4 space-y-3 ${
+                    b.status === 'OVERDUE' ? 'border-status-dangerBorder' : ''
                   }`}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-bold text-slate-900 tabular-nums">
+                      <p className="font-mono font-bold text-ink tabular-nums">
                         {b.billing_month} 帳單
                       </p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-ink-muted">
                         {b.property_name} {b.room_number} ・ 截止 {formatDate(b.due_date)}
                       </p>
                     </div>
@@ -298,21 +302,21 @@ export default function TenantBillsPage() {
                   </div>
 
                   {b.reject_reason && b.status !== 'PAID' && (
-                    <p className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg p-2.5">
+                    <p className="text-xs text-status-dangerText bg-status-dangerBg border border-status-dangerBorder rounded-xl p-2.5">
                       房東退回原因：{b.reject_reason}
                     </p>
                   )}
 
-                  <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-lg p-3 tabular-nums">
+                  <div className="grid grid-cols-2 gap-2 text-xs bg-surface-sub rounded-xl p-3 font-mono tabular-nums">
                     <div>
-                      <span className="text-slate-500 block">租金＋水費</span>
-                      <span className="font-semibold text-slate-800">
+                      <span className="font-sans text-ink-muted block">租金＋水費</span>
+                      <span className="font-bold text-ink">
                         {formatCurrency(Number(b.rent_amount) + Number(b.water_amount))}
                       </span>
                     </div>
                     <div className="text-right">
-                      <span className="text-slate-500 block">獨立電費 / 公電</span>
-                      <span className="font-semibold text-slate-800">
+                      <span className="font-sans text-ink-muted block">獨立電費 / 公電</span>
+                      <span className="font-bold text-ink">
                         {formatCurrency(b.ind_elec_amount)} / {formatCurrency(b.shared_elec_amount)}
                       </span>
                     </div>
@@ -320,8 +324,8 @@ export default function TenantBillsPage() {
 
                   <div className="flex items-center justify-between pt-1">
                     <div>
-                      <span className="text-xs text-slate-500 block">應繳總額</span>
-                      <span className="text-lg font-extrabold text-indigo-700 tabular-nums">
+                      <span className="text-xs text-ink-muted block">應繳總額</span>
+                      <span className="text-lg font-mono font-extrabold text-pine-800 tabular-nums">
                         {formatCurrency(b.total_amount)}
                       </span>
                     </div>
@@ -329,15 +333,15 @@ export default function TenantBillsPage() {
                       <button
                         type="button"
                         onClick={() => setDetailBill(b)}
-                        className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 text-xs font-semibold"
+                        className="arch-btn-secondary py-1.5 px-3 text-xs"
                       >
-                        明細
+                        對帳單
                       </button>
                       {canPay && (
                         <button
                           type="button"
                           onClick={() => openPayModal(b)}
-                          className="px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-semibold"
+                          className="arch-btn-primary py-1.5 px-3 text-xs"
                         >
                           回報已轉帳
                         </button>
@@ -351,54 +355,57 @@ export default function TenantBillsPage() {
         </div>
       )}
 
-      {/* 回報已轉帳 Modal (FR-08) */}
+      {/* 回報已轉帳 Modal */}
       {payBill && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 !mt-0 z-[60] flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-[2px]"
+          className="fixed inset-0 !mt-0 z-[70] flex items-center justify-center p-4 bg-ink/45 backdrop-blur-[2px]"
           onClick={() => !paying && setPayBill(null)}
         >
           <div
-            className="w-full max-w-md bg-white rounded-2xl border border-slate-200 shadow-2xl overflow-hidden"
+            className="w-full max-w-md bg-surface rounded-2xl border border-line shadow-panel overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-6 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">回報匯款繳費資訊</h3>
+            <div className="px-6 py-4 border-b border-line bg-surface-sub flex items-center justify-between">
+              <h3 className="text-base font-bold text-ink">回報匯款繳費資訊</h3>
               <button
                 type="button"
                 disabled={paying}
                 onClick={() => setPayBill(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600"
+                className="p-1 rounded-lg text-ink-muted hover:text-ink"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handlePaySubmit} className="p-6 space-y-4">
-              <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-100 flex items-center justify-between">
+              <div className="p-4 rounded-xl bg-pine-50 border border-pine-200 flex items-center justify-between">
                 <div>
-                  <p className="text-xs text-indigo-700 font-medium">
+                  <p className="text-xs text-pine-800 font-bold">
                     {payBill.property_name} {payBill.room_number} ・ {payBill.billing_month}
                   </p>
-                  <p className="text-xs text-slate-500 mt-0.5 tabular-nums">
+                  <p className="text-xs text-ink-muted mt-0.5 font-mono tabular-nums">
                     截止日：{formatDate(payBill.due_date)}
                   </p>
                 </div>
-                <p className="text-xl font-extrabold text-indigo-900 tabular-nums">
+                <p className="text-xl font-mono font-extrabold text-pine-900 tabular-nums">
                   {formatCurrency(payBill.total_amount)}
                 </p>
               </div>
 
               {payBill.reject_reason && (
-                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                <div className="p-3 rounded-xl bg-status-dangerBg border border-status-dangerBorder text-xs text-status-dangerText">
                   上次退回原因：{payBill.reject_reason}
                 </div>
               )}
 
               <div>
-                <label htmlFor="account-last-five" className="block text-sm font-medium text-slate-700 mb-1.5">
-                  匯款銀行帳號後五碼 <span className="text-rose-500">*</span>
+                <label
+                  htmlFor="account-last-five"
+                  className="block text-sm font-semibold text-ink mb-1.5"
+                >
+                  匯款銀行帳號後五碼 <span className="text-status-dangerText">*</span>
                 </label>
                 <input
                   id="account-last-five"
@@ -412,13 +419,16 @@ export default function TenantBillsPage() {
                     if (payError) setPayError('');
                   }}
                   placeholder="請輸入 5 位數字，例：54321"
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base font-bold tracking-widest tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="arch-input text-base font-mono font-bold tracking-widest tabular-nums"
                 />
-                {payError && <p className="mt-1.5 text-xs text-rose-600">{payError}</p>}
+                {payError && <p className="mt-1.5 text-xs text-status-dangerText">{payError}</p>}
               </div>
 
               <div>
-                <label htmlFor="paid-at-input" className="block text-sm font-medium text-slate-700 mb-1.5">
+                <label
+                  htmlFor="paid-at-input"
+                  className="block text-sm font-semibold text-ink mb-1.5"
+                >
                   轉帳時間
                 </label>
                 <input
@@ -426,7 +436,7 @@ export default function TenantBillsPage() {
                   type="datetime-local"
                   value={paidAtLocal}
                   onChange={(e) => setPaidAtLocal(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                  className="arch-input font-mono tabular-nums"
                 />
               </div>
 
@@ -435,15 +445,11 @@ export default function TenantBillsPage() {
                   type="button"
                   disabled={paying}
                   onClick={() => setPayBill(null)}
-                  className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-slate-700 text-sm font-medium hover:bg-slate-50"
+                  className="arch-btn-secondary py-2"
                 >
                   取消
                 </button>
-                <button
-                  type="submit"
-                  disabled={paying}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-indigo-600 text-white text-sm font-semibold hover:bg-indigo-700 disabled:opacity-50"
-                >
+                <button type="submit" disabled={paying} className="arch-btn-primary py-2">
                   {paying && <Loader2 className="w-4 h-4 animate-spin" />}
                   提交查核
                 </button>
